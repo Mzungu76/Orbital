@@ -245,3 +245,4 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .calDay .ck{position:absolute;top:4px;right:6px;color:#5effa8;font-style:normal;font-weight:800}
 .calDay.jack{grid-column:span 1;border-color:rgba(255,157,226,.5)}
 .calDay em{font:700 9px Orbitron,sans-serif;letter-spacing:1px;color:var(--cyan);font-style:normal}
+.calDay em.sw2{color:var(--gold)}

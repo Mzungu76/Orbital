@@ -2022,10 +2022,8 @@ function calState(){ // giorno da riscuotere (1-7) e se oggi e' gia' stato risco
 }
 function calReward(i, raw){ // premio effettivo del giorno i (0-6); raw = quello originale (giorni gia' passati)
   const r = CAL[i];
-  if(raw && r.k === 'trail') return {k:'trail', T:TRAILS.find(t => t.id === r.id)};
-  if(raw && r.k === 'planet') return {k:'planet', P:byId(r.id)};
-  if(r.k === 'trail'){ const T = TRAILS.find(t => t.id === r.id); return (save.trails||[]).includes(r.id) ? {k:'coins', n:T.price, swap:true} : {k:'trail', T}; }
-  if(r.k === 'planet'){ const P = byId(r.id); return save.owned.includes(r.id) ? {k:'coins', n:P.price, swap:true} : {k:'planet', P}; }
+  if(r.k === 'trail'){ const T = TRAILS.find(t => t.id === r.id); return {k:'trail', T, swap:(save.trails||[]).includes(r.id) ? T.price : 0}; }
+  if(r.k === 'planet'){ const P = byId(r.id); return {k:'planet', P, swap:save.owned.includes(r.id) ? P.price : 0}; }
   return r;
 }
 function refreshCalBadge(){ $('calBadge').classList.toggle('on', !calState().claimed); }
@@ -2033,13 +2031,13 @@ function renderCal(){
   const st = calState(), g = $('calGrid'); g.innerHTML = '';
   CAL.forEach((_, i) => {
     const day = i + 1, done = st.claimed ? day <= st.day : day < st.day, cur = !st.claimed && day === st.day;
-    const r = calReward(i, done), d = document.createElement('div');
+    const r = calReward(i), d = document.createElement('div');
     d.className = 'calDay' + (done ? ' done' : '') + (cur ? ' cur' : '') + (day === 7 ? ' jack' : '');
     let body;
     if(r.k === 'coins') body = `<span class="coin"></span><b>${r.n}</b>`;
-    else if(r.k === 'trail') body = `<span class="sw" style="background:${r.T.rainbow ? 'linear-gradient(90deg,#f55,#fd5,#5f8,#5af,#a5f)' : `rgb(${r.T.col.join(',')})`}"></span><b>${tr(r.T.name)}</b>`;
+    else if(r.k === 'trail') body = `<span class="sw" style="background:${r.T.rainbow ? 'linear-gradient(90deg,#f55,#fd5,#5f8,#5af,#a5f)' : `rgb(${r.T.col.join(',')})`}"></span><b>${tr(r.T.name)}</b>${r.swap && !done ? `<em class="sw2">+${r.swap}</em>` : ''}`;
     else if(r.k === 'boost') body = `<img src="${upgIcon(BOOSTS[r.id].icon)}" alt=""><b>${tr(BOOSTS[r.id].name)}</b><em>${tr('NEXT GAME')}</em>`;
-    else body = `<img src="${icons[r.P.id]}" alt=""><b>${tr(r.P.name)}</b>`;
+    else body = `<img src="${icons[r.P.id]}" alt=""><b>${tr(r.P.name)}</b>${r.swap && !done ? `<em class="sw2">+${r.swap}</em>` : ''}`;
     d.innerHTML = `<small>${tr('DAY {n}', {n: day})}</small>${body}${done ? '<i class="ck">✓</i>' : ''}`;
     g.appendChild(d);
   });
@@ -2048,7 +2046,8 @@ function renderCal(){
 function claimCal(){
   const st = calState(); if(st.claimed) return;
   const r = calReward(st.day - 1);
-  if(r.k === 'coins') save.coins += r.n;
+  if(r.swap) save.coins += r.swap; // l'oggetto e' gia' tuo: monete equivalenti
+  else if(r.k === 'coins') save.coins += r.n;
   else if(r.k === 'trail'){ save.trails = save.trails || ['default']; save.trails.push(r.T.id); }
   else if(r.k === 'boost'){ save.boost = Object.assign(save.boost || {}, {[r.id]: true}); }
   else save.owned.push(r.P.id);
