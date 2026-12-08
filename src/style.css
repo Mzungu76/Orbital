@@ -173,6 +173,31 @@ h1,h2,h3,.btn,.hud .score,.big,.stats b{font-family:"Orbitron","Space Grotesk",s
 .vsP b{font:700 13px "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .vsP span{font:700 12px "Orbitron",sans-serif;color:var(--cyan)}.vsP.r span{color:var(--gold)}
 .vsP.out b{text-decoration:line-through;opacity:.6}.vsP.out span{color:var(--red)}
+.vsC{display:flex;flex-direction:column;align-items:center;gap:4px}
+.vsSplitBtn{pointer-events:auto;cursor:pointer;border:1px solid rgba(160,180,255,.3);background:rgba(255,255,255,.07);color:var(--ink);border-radius:999px;padding:3px 12px;font:700 10px "Orbitron",sans-serif;letter-spacing:1.5px}
+.vsSplitBtn:hover{border-color:var(--cyan);color:var(--cyan)}
 .vsT{font:800 22px "Orbitron",sans-serif;letter-spacing:2px;font-variant-numeric:tabular-nums}
 .vsT.low{color:var(--red);animation:vsPulse 1s infinite}
 @keyframes vsPulse{50%{opacity:.45}}
+
+/* ---- schermo diviso: telefono sopra/sotto, PC sinistra/destra ---- */
+.vsPane{position:fixed;z-index:2;background:#04050d;pointer-events:none;overflow:hidden}
+.vsPane canvas{position:absolute;inset:0;width:100%;height:100%}
+.vsPH{position:absolute;z-index:1;left:0;right:0;display:flex;align-items:center;gap:10px;height:34px;padding:0 14px}
+.vsPH b{font:700 13px "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.vsPH span{font:700 12px "Orbitron",sans-serif;color:var(--gold)}
+.vsPB{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.vsPB i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff8a5e)}
+body.vsTB .vsPane{left:0;right:0;top:50%;bottom:0;border-top:2px solid rgba(94,242,255,.55)}
+body.vsTB .vsPH{top:30px}
+body.vsLR .vsPane{left:50%;right:0;top:0;bottom:0;border-left:2px solid rgba(94,242,255,.55)}
+body.vsLR .vsPH{top:0}
+body.vsTB .vsHud{top:50%;transform:translate(-50%,-50%)}
+body.vsLR .vsHud{top:auto;bottom:16px;width:300px}
+body.vsLR .hud{right:50%}
+body.vsLR #pauseBtn{right:calc(50% + 16px)!important}
+body.vsLR #musicBtn{right:calc(50% + 64px)!important}
+body.vsTB .hud,body.vsLR .hud{top:6px}
+body.vsTB .hud .score,body.vsLR .hud .score{font-size:28px}
+body.vsTB .hud .lvl,body.vsLR .hud .lvl{font-size:11px}
+body.vsTB .bar,body.vsLR .bar{margin-top:3px;height:4px}

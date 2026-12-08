@@ -8,6 +8,8 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import { registerSW } from 'virtual:pwa-register';
 registerSW({ immediate: true });
+import { createBot as createOpponentBot } from './versus/bot';
+import { drawOpponent } from './versus/pane';
 (() => {
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -40,12 +42,24 @@ function updGfxUI(){
   document.querySelectorAll('.gnote').forEach(n => n.textContent = gfxPref==='auto' ? 'Auto chose ' + GFX_NAME[gfxLevel] : '');
 }
 
+const VS = {on:false, t:0, opp:null, decided:null, endIn:0, token:0, split:false};
+const oc = document.getElementById('oc'), octx = oc.getContext('2d'), vsPane = document.getElementById('vsPane');
+// Schermo diviso della Versus Mode: portrait (telefono) = sopra/sotto, landscape (PC) = sinistra/destra
+function vsLayoutClasses(){
+  const portrait = innerHeight >= innerWidth;
+  document.body.classList.toggle('vsTB', VS.split && portrait);
+  document.body.classList.toggle('vsLR', VS.split && !portrait);
+}
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, G.dpr);
+  vsLayoutClasses();
   W = innerWidth; H = innerHeight;
+  if(VS.split){ if(innerHeight >= innerWidth) H = Math.floor(innerHeight/2); else W = Math.floor(innerWidth/2); }
+  cv.style.width = VS.split ? W + 'px' : ''; cv.style.height = VS.split ? H + 'px' : '';
   cv.width = W*DPR; cv.height = H*DPR;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  S = Math.min(W, H) / 580;
+  if(VS.split){ oc.width = Math.max(1, Math.round(vsPane.clientWidth*DPR)); oc.height = Math.max(1, Math.round(vsPane.clientHeight*DPR)); octx.setTransform(DPR,0,0,DPR,0,0); }
+  S = Math.min(innerWidth, innerHeight) / 580; // la scala non cambia con lo schermo diviso: gli anelli restano uguali
   cx = W/2; cy = H/2 + 28*S;
   radii = [100*S, 165*S, 230*S];
   bgStars = Array.from({length: Math.round(W*H/2600*G.starK)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.3+.2, t:Math.random()*6}));
@@ -1497,7 +1511,6 @@ function beep(f, d=.08, type='sine', vol=.08, slide=0){
 
 // ---------- stato ----------
 let shieldT = 0, slowT = 0, magnetT = 0, invuln = 0, flash = 0, texts = [];
-const VS = {on:false, t:0, opp:null, decided:null, endIn:0, token:0};
 let state = 'menu', P, sats, stars, parts, score, lvl, L, lvlPts, satT, starT, shake, deadT, time = 0, banner, grace, runCoins, planet;
 const rand = (a,b) => a + Math.random()*(b-a);
 const pos = (a, r) => [cx + Math.cos(a)*r, cy + Math.sin(a)*r];
@@ -1822,7 +1835,7 @@ function start(){ audio(); reset();
   if(hasUpg('startShield')) shieldT = 10;
   state='play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1); mProgress('level', lvl, true); }
-function toMenu(){ VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
+function toMenu(){ vsSetSplit(false, true); VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
 // il browser lascia partire l'audio solo dopo un primo tocco o tasto
 function firstGesture(){ audio(); if(state==='menu' || state==='shop') musicPlay(); }
 addEventListener('pointerdown', firstGesture, {once:true});
@@ -1833,20 +1846,12 @@ function togglePause(){
 }
 refreshMBadge();
 // ---------- Versus Mode ----------
-// Sfida da 2 minuti contro un avversario. Oggi l'avversario e' un bot (createBot);
-// un giocatore online dovra' solo esporre la stessa forma: {nick, lvl, progress, dead, update(dt)}.
+// Sfida da 2 minuti contro un avversario. Oggi l'avversario e' un bot (src/versus/bot.ts);
+// un giocatore online dovra' solo esporre la stessa forma (interfaccia Opponent).
 const VS_STAKE = 75, VS_TIME = 120;
 const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith92','Pulsar','AstroGatto','CometDan','VegaPrime','Nebula','MarteSolo','Quasar','Iride','Aurora_K'];
 const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
 const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
-function createBot(){
-  const rate = rand(.55, .85); // punti al secondo: stesso ritmo di un giocatore medio
-  let n = 1, pts = 0, dead = false;
-  return { nick: BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))],
-    get lvl(){ return n; }, get progress(){ return pts / level(n).target; }, get dead(){ return dead; },
-    update(dt){ if(dead) return; pts += rate*dt; let tg; while(pts >= (tg = level(n).target)){ pts -= tg; n++; }
-      if(Math.random() < (.0012 + .0008*n)*dt) dead = true; } };
-}
 function vsLobby(){
   VS.token++;
   $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
@@ -1863,7 +1868,7 @@ function vsFind(){
   $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Searching for an opponent...';
   setTimeout(() => {
     if(tk !== VS.token) return;
-    const opp = createBot();
+    const opp = createOpponentBot(BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))], level);
     $('vsMe').textContent = nick; $('vsOpp').textContent = opp.nick; $('vsFace').classList.remove('gone');
     $('vsStatus').textContent = 'Opponent found!'; beep(660,.1,'triangle',.07,300);
     setTimeout(() => { if(tk === VS.token) vsStart(nick, opp); }, 1500);
@@ -1871,7 +1876,8 @@ function vsFind(){
 }
 function vsStart(nick, opp){
   reset(); if(hasUpg('startShield')) shieldT = 10;
-  Object.assign(VS, {on:true, t:VS_TIME, opp, decided:null, endIn:0, nick});
+  Object.assign(VS, {on:true, t:VS_TIME, opp, decided:null, endIn:0, nick}); vsSetSplit(false, true);
+  $('vsPN').textContent = opp.nick;
   banner = {t:2.4, title:'VS ' + opp.nick, sub:'2:00 · highest level wins'};
   $('vsHudMe').textContent = nick; $('vsHudOpp').textContent = opp.nick; $('vsHudOppBox').classList.remove('out');
   $('vsHud').classList.remove('gone'); updVsHud();
@@ -1881,7 +1887,8 @@ function vsStart(nick, opp){
 function updVsHud(){
   $('vsTimer').textContent = mmss(VS.t); $('vsTimer').classList.toggle('low', VS.t <= 15 && !VS.decided);
   $('vsHudMeLvl').textContent = 'Lv ' + lvl;
-  const o = VS.opp; $('vsHudOppLvl').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsHudOppBox').classList.toggle('out', o.dead);
+  const o = VS.opp; $('vsPL').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsPBar').style.width = Math.min(100, o.progress*100) + '%';
+  $('vsHudOppLvl').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsHudOppBox').classList.toggle('out', o.dead);
 }
 // chiamata a ogni frame di gioco; ritorna true quando la schermata del risultato e' gia' pronta
 function vsTick(dt){
@@ -1904,7 +1911,7 @@ function vsDecide(res, why){
   VS.decided = {res, why, delta, myLvl: lvl, oppLvl: VS.opp.lvl, oppDead: VS.opp.dead};
 }
 function vsShowResult(){
-  const d = VS.decided; state = 'over'; musicStop(1);
+  const d = VS.decided; state = 'over'; musicStop(1); vsSetSplit(false, true);
   const t = $('vsTitle'); t.textContent = d.res === 'win' ? 'VICTORY' : d.res === 'lose' ? 'DEFEAT' : 'DRAW'; t.className = d.res;
   $('vsWhy').textContent = d.why === 'died' ? 'You were eliminated.' : d.why === 'forfeit' ? 'You forfeited the match.' : d.why === 'opp' ? VS.opp.nick + ' was eliminated.'
     : d.res === 'draw' ? 'Dead even when time ran out.' : `Time ran out: level ${d.myLvl} vs ${d.oppLvl}.`;
@@ -1915,6 +1922,18 @@ function vsShowResult(){
   beep(d.res === 'win' ? 880 : 220, .3, 'triangle', .08, d.res === 'win' ? 200 : -100);
   show('vsOver');
 }
+function vsSetSplit(on, force){
+  if(on === VS.split) return;
+  if(on && !(VS.on && !VS.decided && (state==='play' || state==='pause'))) return;
+  VS.split = on; vsPane.classList.toggle('gone', !on); $('vsSplitBtn').textContent = on ? 'CLOSE' : 'WATCH';
+  vsLayoutClasses(); resize();
+  if(!force){ invuln = Math.max(invuln, .8); meteors = []; } // l'arena si sposta: un attimo di protezione
+}
+function drawOppPane(){
+  const w = vsPane.clientWidth, h = vsPane.clientHeight;
+  drawOpponent(octx, w, h, document.body.classList.contains('vsTB') ? 62 : 34, VS.opp, performance.now()/1000);
+}
+$('vsSplitBtn').onclick = e => { e.stopPropagation(); vsSetSplit(!VS.split); };
 $('versusBtn').onclick = () => { audio(); vsLobby(); };
 $('vsPlay').onclick = vsFind;
 $('vsBack').onclick = () => { VS.token++; toMenu(); };
@@ -1961,6 +1980,7 @@ addEventListener('keydown', e => {
   if(state==='over'){ if(k==='Enter'){ e.preventDefault(); if(VS.on) vsFind(); else start(); } return; }
   if(state==='land'){ if(k==='l' || k==='L' || k==='Enter' || k===' '){ e.preventDefault(); takeOff(); } return; }
   if(k==='p' || k==='P' || k==='Escape'){ togglePause(); return; }
+  if(VS.on && (k==='v' || k==='V') && (state==='play' || state==='pause')){ vsSetSplit(!VS.split); return; }
   if(state==='play' && !VS.on && (k==='l' || k==='L')){ startLanding(); return; }
   if(state!=='play') return;
   if(k==='ArrowUp' || k==='w' || k==='W'){ e.preventDefault(); changeRing(1); }
@@ -3215,6 +3235,7 @@ function loop(now){
   if(state==='land'){ landUpdate(dt); if(LS) drawLand(); else draw(); requestAnimationFrame(loop); return; }
   if(state!=='pause'){ if(state==='menu'||state==='over'||state==='shop') time += dt; update(dt); }
   draw();
+  if(VS.on && VS.split && state!=='land') drawOppPane();
   requestAnimationFrame(loop);
 }
 reset(); refreshMenu(); show("menu");

@@ -13,4 +13,6 @@ La PWA richiede HTTPS (o localhost). Su Android: menu del browser → "Installa 
 
 Build autonoma per revisione: `npm run build:single` → `dist-single/index.html` (un solo file, senza service worker).
 
+`src/versus/` contiene il bot e il disegno del pannello avversario della Versus Mode.
+
 `src/main.ts` è il codice originale, ancora con `@ts-nocheck`: va diviso in moduli e tipizzato gradualmente.
