@@ -2019,7 +2019,7 @@ function mpSpawn(){
     requestAnimationFrame(draw);
   };
   box.appendChild(el); requestAnimationFrame(draw);
-  const dur = 9000 + Math.random() * 4000;
+  const dur = 4500 + Math.random() * 16000;
   const a = el.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x1}px,${y1}px)`}], {duration: dur, easing:'linear'});
   a.onfinish = () => el.remove();
   el.onpointerdown = e => {
