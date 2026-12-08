@@ -1793,7 +1793,7 @@ function levelUp(){
 }
 
 // ---------- schermate ----------
-function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin','versus','vsOver','language'].forEach(k => $(k).classList.toggle('hidden', k !== id));
+function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin','versus','vsOver','language','calendar'].forEach(k => $(k).classList.toggle('hidden', k !== id));
   $('hud').style.visibility = $('pauseBtn').style.visibility = $('vsHud').style.visibility = (id && id!=='paused') ? 'hidden' : 'visible';
   $('musicBtn').style.right = (id && id!=='paused') ? '16px' : '64px'; }
 // ---------- musica calma (generata) ----------
@@ -1998,6 +1998,60 @@ function vsSetSplit(on, force){
   if(!force){ invuln = Math.max(invuln, .8); meteors = []; } // l'arena si sposta: un attimo di protezione
 }
 $('vsSplitBtn').onclick = e => { e.stopPropagation(); vsSetSplit(!VS.split); };
+// ---------- calendario settimanale ----------
+// Se l'oggetto e' gia' tuo, al suo posto prendi le monete equivalenti.
+const CAL = [
+  {k:'coins', n:100},
+  {k:'trail', id:'gold'},
+  {k:'coins', n:200},
+  {k:'planet', id:'marte'},
+  {k:'coins', n:300},
+  {k:'trail', id:'rose'},
+  {k:'coins', n:1000},
+];
+const dayNum = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+function calState(){ // giorno da riscuotere (1-7) e se oggi e' gia' stato riscosso
+  const c = save.cal || {day:0, last:-1}, today = dayNum(new Date());
+  if(c.last === today) return {day:c.day, claimed:true};
+  const next = (c.last === today - 1) ? (c.day % 7) + 1 : 1;
+  return {day:next, claimed:false};
+}
+function calReward(i){ // premio effettivo del giorno i (0-6)
+  const r = CAL[i];
+  if(r.k === 'trail'){ const T = TRAILS.find(t => t.id === r.id); return (save.trails||[]).includes(r.id) ? {k:'coins', n:T.price, swap:true} : {k:'trail', T}; }
+  if(r.k === 'planet'){ const P = byId(r.id); return save.owned.includes(r.id) ? {k:'coins', n:P.price, swap:true} : {k:'planet', P}; }
+  return r;
+}
+function refreshCalBadge(){ $('calBadge').classList.toggle('on', !calState().claimed); }
+function renderCal(){
+  const st = calState(), g = $('calGrid'); g.innerHTML = '';
+  CAL.forEach((_, i) => {
+    const r = calReward(i), d = document.createElement('div'), day = i + 1;
+    const done = st.claimed ? day <= st.day : day < st.day, cur = !st.claimed && day === st.day;
+    d.className = 'calDay' + (done ? ' done' : '') + (cur ? ' cur' : '') + (day === 7 ? ' big' : '');
+    let body;
+    if(r.k === 'coins') body = `<span class="coin"></span><b>${r.n}</b>`;
+    else if(r.k === 'trail') body = `<span class="sw" style="background:${r.T.rainbow ? 'linear-gradient(90deg,#f55,#fd5,#5f8,#5af,#a5f)' : `rgb(${r.T.col.join(',')})`}"></span><b>${tr(r.T.name)}</b>`;
+    else body = `<img src="${icons[r.P.id]}" alt=""><b>${tr(r.P.name)}</b>`;
+    d.innerHTML = `<small>${tr('DAY {n}', {n: day})}</small>${body}${done ? '<i class="ck">✓</i>' : ''}`;
+    g.appendChild(d);
+  });
+  const b = $('calClaim'); b.disabled = st.claimed; b.textContent = st.claimed ? tr('Come back tomorrow!') : tr('CLAIM');
+}
+function claimCal(){
+  const st = calState(); if(st.claimed) return;
+  const r = calReward(st.day - 1);
+  if(r.k === 'coins') save.coins += r.n;
+  else if(r.k === 'trail'){ save.trails = save.trails || ['default']; save.trails.push(r.T.id); }
+  else save.owned.push(r.P.id);
+  save.cal = {day:st.day, last:dayNum(new Date())};
+  persist(); refreshCoins(); refreshMenu(); refreshCalBadge(); renderCal();
+  beep(660,.1,'triangle',.07,440); setTimeout(()=>beep(990,.14,'triangle',.06,300),90); setTimeout(()=>beep(1320,.16,'triangle',.06,0),190);
+}
+$('calBtn').onclick = () => { audio(); renderCal(); state='shop'; show('calendar'); };
+$('calBack').onclick = toMenu;
+$('calClaim').onclick = claimCal;
+
 // ---------- lingua ----------
 function renderLang(){
   const box = $('langList'); box.innerHTML = '';
@@ -3480,7 +3534,8 @@ if(BOT){
     run(sec){ let t = 0; while(t < sec && state === 'play'){ pilot(1/60); update(1/60); t += 1/60; } return {t, lvl, dead: state !== 'play', score}; } };
   if(parent !== window) parent.postMessage({t:'ready'}, '*');
 } else {
-  applyLang(); reset(); refreshMenu(); show("menu");
+  applyLang(); reset(); refreshMenu(); refreshCalBadge(); show("menu");
+  if(!BOT && !calState().claimed){ renderCal(); state='shop'; show('calendar'); } // premio del giorno: si apre da solo
   requestAnimationFrame(loop);
 }
 })();

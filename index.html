@@ -34,7 +34,7 @@
       <li><span class="dot" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span><span data-i18n><b>Stars</b> give points, coins and powers. There are 8 kinds: see the <b>Guide</b>. Fill the bar to reach the next <b>level</b>.</span></li>
       <li><span class="dot" style="background:var(--red);box-shadow:0 0 10px var(--red)"></span><span data-i18n>Dodge the <b>satellites</b>: they're harmless only while blinking. There are 7 kinds, each nastier than the last. Watch out for <b>meteors</b> too: a red <b>!</b> shows where they come from. The <b>rocks</b> floating around you smash them.</span></li>
     </ul>
-    <div class="row"><button class="btn" id="startBtn" data-i18n>PLAY</button><button class="btn alt" id="versusBtn" data-i18n>VERSUS MODE</button><button class="btn alt" id="shopBtn" data-i18n>SHOP</button><button class="btn alt" id="missionsBtn"><span data-i18n>MISSIONS</span><span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn" data-i18n>GUIDE</button><button class="btn alt" id="langBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:7px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Language<span class="langCur" id="langCur"></span></button><button class="btn alt" id="adminBtn">ADMIN</button></div>
+    <div class="row"><button class="btn" id="startBtn" data-i18n>PLAY</button><button class="btn alt" id="versusBtn" data-i18n>VERSUS MODE</button><button class="btn alt" id="shopBtn" data-i18n>SHOP</button><button class="btn alt" id="missionsBtn"><span data-i18n>MISSIONS</span><span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn" data-i18n>GUIDE</button><button class="btn alt" id="calBtn"><span data-i18n>CALENDAR</span><span class="mbadge" id="calBadge">!</span></button><button class="btn alt" id="langBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:7px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Language<span class="langCur" id="langCur"></span></button><button class="btn alt" id="adminBtn">ADMIN</button></div>
     <div class="gfx"><span data-i18n>Graphics</span><div class="seg"><button data-q="auto" data-i18n>Auto</button><button data-q="superlow" data-i18n>Super Low</button><button data-q="low" data-i18n>Low</button><button data-q="medium" data-i18n>Medium</button><button data-q="high" data-i18n>High</button></div></div><div class="gnote"></div>
     <div class="goal" id="nextGoal"></div>
     <div class="hint" id="recordLine">Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause</div>
@@ -74,6 +74,15 @@
     <div class="mlist" id="mlist"></div>
     <p class="mstat" id="mstat"></p>
     <button class="btn alt" id="missionsBack" data-i18n>BACK</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="calendar">
+  <div class="card calCard">
+    <h1 style="font-size:32px" data-i18n>DAILY REWARDS</h1>
+    <p class="sub" data-i18n>Come back every day. Miss a day and the week starts over.</p>
+    <div class="calGrid" id="calGrid"></div>
+    <div class="row"><button class="btn gold" id="calClaim" data-i18n>CLAIM</button><button class="btn alt" id="calBack" data-i18n>BACK</button></div>
   </div>
 </div>
 

@@ -233,5 +233,10 @@ const fr: Record<string, string> = {
   "Frozen starlight.": "Lumière d'étoiles gelée.",
   "Double coins available in {n} game": "Doublement des pièces disponible dans {n} partie",
   "Double coins available in {n} games": "Doublement des pièces disponible dans {n} parties",
+  "CALENDAR": "CALENDRIER",
+  "DAILY REWARDS": "RÉCOMPENSES QUOTIDIENNES",
+  "Come back every day. Miss a day and the week starts over.": "Reviens chaque jour. Si tu manques un jour, la semaine repart de zéro.",
+  "DAY {n}": "JOUR {n}",
+  "Come back tomorrow!": "Reviens demain !",
 };
 export default fr;

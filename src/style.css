@@ -231,3 +231,16 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .btn.gold:disabled{opacity:.7;cursor:default}
 #vsStakes button:disabled{opacity:.35;cursor:not-allowed}
 .vsCard .admIn{box-sizing:border-box;width:100%}
+
+.calCard{max-width:440px}
+.calGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 18px}
+.calDay{position:relative;border:1px solid rgba(160,180,255,.22);background:rgba(255,255,255,.04);border-radius:14px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:92px;justify-content:center}
+.calDay small{font:700 10px Orbitron,sans-serif;letter-spacing:1.5px;color:#9aa3cf}
+.calDay b{font:700 12px "Space Grotesk",sans-serif;color:var(--ink)}
+.calDay img{width:38px;height:38px;object-fit:contain}
+.calDay .sw{width:34px;height:8px;border-radius:99px;margin:15px 0 15px;box-shadow:0 0 12px currentColor}
+.calDay .coin{width:26px;height:26px;display:inline-block}
+.calDay.cur{border-color:var(--gold);box-shadow:0 0 18px rgba(255,210,94,.45);background:rgba(255,210,94,.1)}
+.calDay.done{opacity:.55}
+.calDay .ck{position:absolute;top:4px;right:6px;color:#5effa8;font-style:normal;font-weight:800}
+.calDay.big{grid-column:span 1;border-color:rgba(255,157,226,.5)}
