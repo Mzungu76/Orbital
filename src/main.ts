@@ -3638,7 +3638,6 @@ if(BOT){
 } else {
   applyLang(); reset(); refreshMenu(); refreshCalBadge(); show("menu");
   if(INVITE){ vsLobby(); } // link di sfida: lobby subito
-  else if(!BOT && !calState().claimed){ renderCal(); state='shop'; show('calendar'); } // premio del giorno: si apre da solo
   requestAnimationFrame(loop);
 }
 })();
