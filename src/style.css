@@ -182,7 +182,10 @@ h1,h2,h3,.btn,.hud .score,.big,.stats b{font-family:"Orbitron","Space Grotesk",s
 
 /* ---- schermo diviso: telefono sopra/sotto, PC sinistra/destra ---- */
 .vsPane{position:fixed;z-index:2;background:#04050d;pointer-events:none;overflow:hidden}
-.vsPane canvas{position:absolute;inset:0;width:100%;height:100%}
+.vsPane{visibility:hidden;left:0;right:0;top:50%;bottom:0}
+body.vsTB .vsPane,body.vsLR .vsPane{visibility:visible}
+#vsFrameBox{position:absolute;inset:0}
+#vsFrameBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#05060f}
 .vsPH{position:absolute;z-index:1;left:0;right:0;display:flex;align-items:center;gap:10px;height:34px;padding:0 14px}
 .vsPH b{font:700 13px "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .vsPH span{font:700 12px "Orbitron",sans-serif;color:var(--gold)}
@@ -201,3 +204,6 @@ body.vsTB .hud,body.vsLR .hud{top:6px}
 body.vsTB .hud .score,body.vsLR .hud .score{font-size:28px}
 body.vsTB .hud .lvl,body.vsLR .hud .lvl{font-size:11px}
 body.vsTB .bar,body.vsLR .bar{margin-top:3px;height:4px}
+
+/* ---- istanza "avversario": stesso gioco, senza interfaccia ---- */
+body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBtn,body.bot #landUI,body.bot .vsHud,body.bot .vsPane{display:none!important}

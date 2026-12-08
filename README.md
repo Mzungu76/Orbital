@@ -13,6 +13,7 @@ La PWA richiede HTTPS (o localhost). Su Android: menu del browser → "Installa 
 
 Build autonoma per revisione: `npm run build:single` → `dist-single/index.html` (un solo file, senza service worker).
 
-`src/versus/` contiene il bot e il disegno del pannello avversario della Versus Mode.
 
 `src/main.ts` è il codice originale, ancora con `@ts-nocheck`: va diviso in moduli e tipizzato gradualmente.
+
+Versus Mode: l'avversario è una seconda istanza del gioco (iframe con `?bot=1`) guidata da un pilota automatico in `src/main.ts` (`pilot`, `botEval`). Usa il motore e la grafica ufficiali e solo le azioni del giocatore (cambia anello, inverti), senza upgrade, salvataggi né audio.

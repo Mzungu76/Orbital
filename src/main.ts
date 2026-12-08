@@ -7,10 +7,18 @@ import '@fontsource/space-grotesk/400.css';
 import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import { registerSW } from 'virtual:pwa-register';
-registerSW({ immediate: true });
-import { createBot as createOpponentBot } from './versus/bot';
-import { drawOpponent } from './versus/pane';
+if(!/[?&]bot=1/.test(location.search)) registerSW({ immediate: true });
 (() => {
+// Istanza "avversario" (iframe della Versus Mode): e' il gioco vero, ma senza interfaccia, audio, salvataggi
+// e senza input umano. La guida un pilota automatico che usa solo le azioni del giocatore.
+const BOT = /[?&]bot=1/.test(location.search);
+const BOT_Q = new URLSearchParams(location.search);
+let botScale = 0; // l'avversario usa la stessa scala del giocatore
+if(BOT){
+  document.body.classList.add('bot');
+  const mem = {'orbita-gfx': BOT_Q.get('gfx') || null};
+  Object.defineProperty(window, 'localStorage', {value: {getItem: k => (k in mem ? mem[k] : null), setItem(){}, removeItem(){}}});
+}
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 let W, H, DPR, S, cx, cy, radii = [], bgStars = [];
@@ -42,8 +50,8 @@ function updGfxUI(){
   document.querySelectorAll('.gnote').forEach(n => n.textContent = gfxPref==='auto' ? 'Auto chose ' + GFX_NAME[gfxLevel] : '');
 }
 
-const VS = {on:false, t:0, opp:null, decided:null, endIn:0, token:0, split:false};
-const oc = document.getElementById('oc'), octx = oc.getContext('2d'), vsPane = document.getElementById('vsPane');
+const VS = {on:false, t:0, opp:null, pending:null, decided:null, endIn:0, token:0, split:false};
+const vsPane = document.getElementById('vsPane');
 // Schermo diviso della Versus Mode: portrait (telefono) = sopra/sotto, landscape (PC) = sinistra/destra
 function vsLayoutClasses(){
   const portrait = innerHeight >= innerWidth;
@@ -58,8 +66,7 @@ function resize(){
   cv.style.width = VS.split ? W + 'px' : ''; cv.style.height = VS.split ? H + 'px' : '';
   cv.width = W*DPR; cv.height = H*DPR;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  if(VS.split){ oc.width = Math.max(1, Math.round(vsPane.clientWidth*DPR)); oc.height = Math.max(1, Math.round(vsPane.clientHeight*DPR)); octx.setTransform(DPR,0,0,DPR,0,0); }
-  S = Math.min(innerWidth, innerHeight) / 580; // la scala non cambia con lo schermo diviso: gli anelli restano uguali
+  S = BOT && botScale ? botScale : Math.min(innerWidth, innerHeight) / 580; // la scala non cambia con lo schermo diviso: gli anelli restano uguali
   cx = W/2; cy = H/2 + 28*S;
   radii = [100*S, 165*S, 230*S];
   bgStars = Array.from({length: Math.round(W*H/2600*G.starK)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.3+.2, t:Math.random()*6}));
@@ -1499,7 +1506,7 @@ function renderGuide(){
 
 // ---------- audio ----------
 let actx = null;
-function audio(){ try{ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){} }
+function audio(){ if(BOT) return; try{ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){} }
 function beep(f, d=.08, type='sine', vol=.08, slide=0){
   if(!actx) return;
   try{ const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -1589,7 +1596,7 @@ function mState(){
   }
   return M;
 }
-function mProgress(t, v, isMax){
+function mProgress(t, v, isMax){ if(BOT) return;
   if(state!=='play' && state!=='land' && t!=='games') return;
   const M = mState(); let changed = false;
   for(const m of M.active){
@@ -1835,7 +1842,7 @@ function start(){ audio(); reset();
   if(hasUpg('startShield')) shieldT = 10;
   state='play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1); mProgress('level', lvl, true); }
-function toMenu(){ vsSetSplit(false, true); VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
+function toMenu(){ vsSetSplit(false, true); vsDropOpp(); VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
 // il browser lascia partire l'audio solo dopo un primo tocco o tasto
 function firstGesture(){ audio(); if(state==='menu' || state==='shop') musicPlay(); }
 addEventListener('pointerdown', firstGesture, {once:true});
@@ -1852,8 +1859,27 @@ const VS_STAKE = 75, VS_TIME = 120;
 const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith92','Pulsar','AstroGatto','CometDan','VegaPrime','Nebula','MarteSolo','Quasar','Iride','Aurora_K'];
 const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
 const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
+function createFrameOpponent(nick){
+  const u = new URL(location.href); u.search = ''; u.hash = '';
+  u.searchParams.set('bot', '1'); u.searchParams.set('gfx', gfxPref); u.searchParams.set('planet', PLANETS[Math.floor(rand(0, PLANETS.length))].id);
+  const f = document.createElement('iframe'); f.src = u.href; f.title = 'Opponent'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+  $('vsFrameBox').appendChild(f);
+  return { nick, frame: f, alive: true, ready: false, lvl: 1, progress: 0, dead: false,
+    update(dt){ if(this.alive && this.ready) f.contentWindow.postMessage({t:'step', dt, draw: VS.split && state==='play', S}, '*'); },
+    destroy(){ this.alive = false; f.remove(); } };
+}
+function vsDropOpp(){ if(VS.pending){ VS.pending.destroy(); VS.pending = null; } if(VS.opp) VS.opp.destroy(); }
+addEventListener('message', e => {
+  const m = e.data; if(!m || typeof m !== 'object') return;
+  if(BOT){ if(e.source === parent && m.t === 'step') botStep(m.dt, m.draw, m.S); return; }
+  for(const o of [VS.pending, VS.opp]){
+    if(!o || !o.alive || e.source !== o.frame.contentWindow) continue;
+    if(m.t === 'ready') o.ready = true;
+    else if(m.t === 'state'){ o.lvl = m.lvl; o.progress = m.progress; o.dead = !!m.dead; }
+  }
+});
 function vsLobby(){
-  VS.token++;
+  VS.token++; vsDropOpp();
   $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
   $('vsFace').classList.add('gone'); $('vsPlay').disabled = false;
   $('vsStatus').textContent = `Win +${VS_STAKE} coins · Lose -${VS_STAKE} coins` + ((save.vsW||save.vsL) ? ` · Record ${save.vsW||0}W-${save.vsL||0}L` : '');
@@ -1864,19 +1890,25 @@ function vsFind(){
   if(nick.length < 2){ $('vsErr').textContent = 'Enter a nickname (2-14 characters).'; const i = $('vsNick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); return; }
   audio(); save.nick = nick; persist(); $('vsErr').innerHTML = '&nbsp;';
   if(state === 'over'){ state = 'shop'; show('versus'); }
-  VS.on = false; const tk = ++VS.token;
+  vsDropOpp(); VS.on = false; const tk = ++VS.token;
   $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Searching for an opponent...';
+  const opp = createFrameOpponent(BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))]); VS.pending = opp;
   setTimeout(() => {
     if(tk !== VS.token) return;
-    const opp = createOpponentBot(BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))], level);
     $('vsMe').textContent = nick; $('vsOpp').textContent = opp.nick; $('vsFace').classList.remove('gone');
     $('vsStatus').textContent = 'Opponent found!'; beep(660,.1,'triangle',.07,300);
-    setTimeout(() => { if(tk === VS.token) vsStart(nick, opp); }, 1500);
+    const begin = tries => {
+      if(tk !== VS.token) return;
+      if(opp.ready) vsStart(nick, opp);
+      else if(tries > 60){ vsDropOpp(); $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Could not start the match. Try again.'; $('vsPlay').disabled = false; }
+      else setTimeout(() => begin(tries + 1), 150);
+    };
+    setTimeout(() => begin(0), 1500);
   }, rand(1100, 2300));
 }
 function vsStart(nick, opp){
   reset(); if(hasUpg('startShield')) shieldT = 10;
-  Object.assign(VS, {on:true, t:VS_TIME, opp, decided:null, endIn:0, nick}); vsSetSplit(false, true);
+  Object.assign(VS, {on:true, t:VS_TIME, opp, pending:null, decided:null, endIn:0, nick}); vsSetSplit(false, true);
   $('vsPN').textContent = opp.nick;
   banner = {t:2.4, title:'VS ' + opp.nick, sub:'2:00 · highest level wins'};
   $('vsHudMe').textContent = nick; $('vsHudOpp').textContent = opp.nick; $('vsHudOppBox').classList.remove('out');
@@ -1911,7 +1943,7 @@ function vsDecide(res, why){
   VS.decided = {res, why, delta, myLvl: lvl, oppLvl: VS.opp.lvl, oppDead: VS.opp.dead};
 }
 function vsShowResult(){
-  const d = VS.decided; state = 'over'; musicStop(1); vsSetSplit(false, true);
+  const d = VS.decided; state = 'over'; musicStop(1); vsSetSplit(false, true); if(VS.opp) VS.opp.destroy();
   const t = $('vsTitle'); t.textContent = d.res === 'win' ? 'VICTORY' : d.res === 'lose' ? 'DEFEAT' : 'DRAW'; t.className = d.res;
   $('vsWhy').textContent = d.why === 'died' ? 'You were eliminated.' : d.why === 'forfeit' ? 'You forfeited the match.' : d.why === 'opp' ? VS.opp.nick + ' was eliminated.'
     : d.res === 'draw' ? 'Dead even when time ran out.' : `Time ran out: level ${d.myLvl} vs ${d.oppLvl}.`;
@@ -1925,13 +1957,9 @@ function vsShowResult(){
 function vsSetSplit(on, force){
   if(on === VS.split) return;
   if(on && !(VS.on && !VS.decided && (state==='play' || state==='pause'))) return;
-  VS.split = on; vsPane.classList.toggle('gone', !on); $('vsSplitBtn').textContent = on ? 'CLOSE' : 'WATCH';
+  VS.split = on; $('vsSplitBtn').textContent = on ? 'CLOSE' : 'WATCH';
   vsLayoutClasses(); resize();
   if(!force){ invuln = Math.max(invuln, .8); meteors = []; } // l'arena si sposta: un attimo di protezione
-}
-function drawOppPane(){
-  const w = vsPane.clientWidth, h = vsPane.clientHeight;
-  drawOpponent(octx, w, h, document.body.classList.contains('vsTB') ? 62 : 34, VS.opp, performance.now()/1000);
 }
 $('vsSplitBtn').onclick = e => { e.stopPropagation(); vsSetSplit(!VS.split); };
 $('versusBtn').onclick = () => { audio(); vsLobby(); };
@@ -1987,7 +2015,7 @@ addEventListener('keydown', e => {
   else if(k==='ArrowDown' || k==='s' || k==='S'){ e.preventDefault(); changeRing(-1); }
   else if(k===' '){ e.preventDefault(); reverse(); }
 });
-document.addEventListener('visibilitychange', () => { if(document.hidden && state==='play') togglePause(); });
+if(!BOT) document.addEventListener('visibilitychange', () => { if(document.hidden && state==='play') togglePause(); });
 
 // ---------- logica ----------
 let usedChance = false;
@@ -3235,9 +3263,97 @@ function loop(now){
   if(state==='land'){ landUpdate(dt); if(LS) drawLand(); else draw(); requestAnimationFrame(loop); return; }
   if(state!=='pause'){ if(state==='menu'||state==='over'||state==='shop') time += dt; update(dt); }
   draw();
-  if(VS.on && VS.split && state!=='land') drawOppPane();
   requestAnimationFrame(loop);
 }
-reset(); refreshMenu(); show("menu");
-requestAnimationFrame(loop);
+
+// ---------- avversario: pilota automatico ----------
+// Guida con le stesse azioni del giocatore (cambia anello, inverti), con riflessi umani e momenti di distrazione.
+// Prevede il futuro vicino (~1,3 s) di pianeta, satelliti, meteore e raggi laser con le regole del gioco, poi sceglie l'azione piu' sicura.
+const BP = {t:0, lag:0, act:null, sk:null, lapse:0};
+const botSkill = () => ({react: rand(.17,.32), slip: rand(.02,.045), margin: rand(5,10), greed: rand(.7,1.2), look: rand(.85,1.15)});
+const STAR_W = {normal:1, big:3, blue:2, shield:2.5, slow:1.5, rainbow:5, magnet:2, nova:3};
+function botEval(plan, sk){
+  const T = 1.3*sk.look, dts = .05, k = slowT > 0 ? .4 : 1;
+  const ring = Math.max(0, Math.min(2, P.ring + (plan.dr || 0))), dir = plan.rev ? -P.dir : P.dir, marginPx = sk.margin*S;
+  let cost = (plan.dr ? .4 : 0) + (plan.rev ? .25 : 0), reward = 0, shielded = shieldT > 0, hitCost = 0;
+  const near = new Map(), got = new Set();
+  for(let t = dts; t <= T; t += dts){
+    const ap = P.a + dir*L.pSpeed*t, rp = radii[ring] + (P.r - radii[ring])*Math.exp(-10*t);
+    const px = cx + Math.cos(ap)*rp, py = cy + Math.sin(ap)*rp, safe = t < invuln;
+    const risk = (key, clear) => {
+      if(safe) return;
+      if(clear < 0){ if(shielded){ shielded = false; hitCost += 40; } else hitCost = Math.max(hitCost, 1000 - t*200); }
+      else if(clear < marginPx){ const p = 3*(1 - clear/marginPx); if(p > (near.get(key) || 0)) near.set(key, p); }
+    };
+    for(const s of sats){
+      const age = s.age + t*k; if(age < 1 || s.life - age < .4) continue;
+      const hit = SATT[s.type].hit*S, sa = s.a + s.v*t*k, rate = s.type==='hopper' ? 5 : 2.2;
+      let rs;
+      if(s.type==='hopper'){
+        const th = s.hopT/k;
+        if(t < th) rs = [radii[s.ring] + (s.r - radii[s.ring])*Math.exp(-rate*t)];
+        else { const rH = radii[s.ring] + (s.r - radii[s.ring])*Math.exp(-rate*th); rs = (s.ring===1 ? [0,2] : [1]).map(g => radii[g] + (rH - radii[g])*Math.exp(-rate*(t-th))); }
+      } else if(s.type==='hunter'){
+        const th = s.huntT/k;
+        if(t < th) rs = [radii[s.ring] + (s.r - radii[s.ring])*Math.exp(-rate*t)];
+        else { const rH = radii[s.ring] + (s.r - radii[s.ring])*Math.exp(-rate*th); rs = [radii[ring] + (rH - radii[ring])*Math.exp(-rate*(t-th))]; }
+      } else rs = [radii[s.ring] + (s.r - radii[s.ring])*Math.exp(-rate*t)];
+      for(const r of rs) risk(s, Math.hypot(cx + Math.cos(sa)*r - px, cy + Math.sin(sa)*r - py) - hit);
+      if(s.type==='laser'){ // raggio: carica 1,1 s, poi spara per 0,45 s lungo l'angolo del satellite
+        const gate = Math.max(0, (1 - s.age)/k);
+        let t0, t1;
+        if(s.phase==='fire'){ t0 = 0; t1 = gate + s.lz/k; }
+        else { t0 = gate + s.lz/k + (s.phase==='idle' ? 1.1/k : 0); t1 = t0 + .45/k; }
+        if(t >= t0 - .15 && t <= t1 + .1) risk(s.type+s.a, Math.abs(angDiff(ap, sa))*rp - 9*S);
+      }
+    }
+    for(const m of meteors){
+      if(m.dead) continue;
+      const tm = t - Math.max(0, m.warn); if(tm <= 0) continue;
+      risk(m, Math.hypot(m.x + m.vx*k*tm - px, m.y + m.vy*k*tm - py) - (m.R*.85 + 10*S));
+    }
+    for(const st of stars){
+      if(got.has(st) || st.free || st.age + t >= st.life) continue;
+      const a = st.a + st.v*t, TT = ST[st.type];
+      if(Math.hypot(cx + Math.cos(a)*radii[st.ring] - px, cy + Math.sin(a)*radii[st.ring] - py) < (TT.R + 11)*S){
+        got.add(st); reward += (STAR_W[st.type] || TT.pts)*(1 - .3*t/T)*sk.greed;
+      }
+    }
+  }
+  let nearCost = 0; for(const v of near.values()) nearCost += v;
+  return reward - cost - hitCost - nearCost;
+}
+function pilot(dt){
+  if(state !== 'play' || nova || BP.off) return;
+  if(BP.act){ BP.lag -= dt; if(BP.lag <= 0){ const f = BP.act; BP.act = null; f(); } }
+  BP.t -= dt; if(BP.t > 0) return;
+  const sk = BP.sk; BP.t = sk.react*rand(.8,1.3);
+  if(BP.lapse > 0){ BP.lapse -= BP.t; return; }
+  if(Math.random() < sk.slip*(1 + .1*lvl)){ BP.lapse = rand(.25,.5); return; } // distrazione: salta qualche decisione
+  const plans = [{}, {rev:true}];
+  for(const dr of [-1, 1]) if(P.ring + dr >= 0 && P.ring + dr <= 2){ plans.push({dr}); plans.push({dr, rev:true}); }
+  let best = plans[0], bs = -1e9;
+  for(const p of plans){ const v = botEval(p, sk); if(v > bs + 1e-6){ bs = v; best = p; } }
+  if(best.dr || best.rev){ BP.lag = rand(.04,.12); BP.act = () => { if(best.dr) changeRing(best.dr); if(best.rev) reverse(); }; }
+}
+function botNew(planetId){
+  save.sel = planetId || PLANETS[Math.floor(rand(0, PLANETS.length))].id;
+  reset(); BP.sk = botSkill(); BP.t = .6; BP.act = null; BP.lapse = 0; state = 'play'; show(null);
+}
+function botStep(dt, doDraw, sc){
+  if(sc && Math.abs(sc - botScale) > .001){ botScale = sc; resize(); }
+  dt = Math.min(Math.max(dt || 0, 0), .033);
+  pilot(dt); update(dt); if(doDraw) draw();
+  parent.postMessage({t:'state', lvl, progress: L ? lvlPts / L.target : 0, dead: state==='dying' || state==='over', score}, '*');
+}
+if(BOT){
+  botNew(BOT_Q.get('planet'));
+  window.__bot = { // solo per prove automatiche
+    newGame: botNew, setPilot(on){ BP.off = !on; },
+    run(sec){ let t = 0; while(t < sec && state === 'play'){ pilot(1/60); update(1/60); t += 1/60; } return {t, lvl, dead: state !== 'play', score}; } };
+  if(parent !== window) parent.postMessage({t:'ready'}, '*');
+} else {
+  reset(); refreshMenu(); show("menu");
+  requestAnimationFrame(loop);
+}
 })();
