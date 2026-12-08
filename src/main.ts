@@ -2005,8 +2005,12 @@ function mpSpawn(){
   const box = $('mFloat'), W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
   let p; do { p = PLANETS[Math.floor(Math.random() * PLANETS.length)]; } while(p.id === mpLast && PLANETS.length > 1);
   mpLast = p.id;
-  const size = 70 + Math.random() * 90, dir = Math.random() < .5 ? 1 : -1;
-  const y0 = Math.random() * (H - size), y1 = Math.max(0, Math.min(H - size, y0 + (Math.random() - .5) * H * .5));
+  const size = 70 + Math.random() * 90;
+  // direzione casuale come un meteorite: entra fuori schermo da un lato qualsiasi e esce dall'altra parte
+  const ang = Math.random() * Math.PI * 2, dx = Math.cos(ang), dy = Math.sin(ang);
+  const R = Math.hypot(W, H) / 2 + size, off = (Math.random() - .5) * Math.min(W, H) * .7;
+  const cxm = W / 2 - dy * off - size / 2, cym = H / 2 + dx * off - size / 2;
+  const x0 = cxm - dx * R, y0 = cym - dy * R, x1 = cxm + dx * R, y1 = cym + dy * R;
   const el = document.createElement('canvas'); el.width = el.height = 168; el.className = 'mfp'; el.style.width = el.style.height = size + 'px';
   const ec = el.getContext('2d'), t0 = performance.now(), ph = Math.random() * 6, sgn = Math.random() < .5 ? 1 : -1; let last = 0;
   const draw = now => {
@@ -2014,16 +2018,9 @@ function mpSpawn(){
     if(now - last > 33){ last = now; ec.clearRect(0, 0, 168, 168); drawPlanet(ec, p, 84, 84, RINGS[p.id] ? 34 : 48, -2.3, ph + sgn * (now - t0) / 1000 * 8, 1, .75); }
     requestAnimationFrame(draw);
   };
-  const x0 = dir > 0 ? -size - 20 : W + 20, x1 = dir > 0 ? W + 20 : -size - 20, bob = 14 + Math.random() * 14, spin = 0;
   box.appendChild(el); requestAnimationFrame(draw);
-  const dur = 14000 + Math.random() * 4000;
-  const a = el.animate([
-    {transform:`translate(${x0}px,${y0}px) rotate(0deg)`},
-    {transform:`translate(${x0 + (x1-x0)*.25}px,${y0 + (y1-y0)*.25 - bob}px) rotate(${spin*.25}deg)`},
-    {transform:`translate(${x0 + (x1-x0)*.5}px,${y0 + (y1-y0)*.5 + bob}px) rotate(${spin*.5}deg)`},
-    {transform:`translate(${x0 + (x1-x0)*.75}px,${y0 + (y1-y0)*.75 - bob}px) rotate(${spin*.75}deg)`},
-    {transform:`translate(${x1}px,${y1}px) rotate(${spin}deg)`}
-  ], {duration: dur, easing:'linear'});
+  const dur = 9000 + Math.random() * 4000;
+  const a = el.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x1}px,${y1}px)`}], {duration: dur, easing:'linear'});
   a.onfinish = () => el.remove();
 }
 function mpStart(){
