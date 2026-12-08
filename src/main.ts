@@ -2022,6 +2022,29 @@ function mpSpawn(){
   const dur = 9000 + Math.random() * 4000;
   const a = el.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x1}px,${y1}px)`}], {duration: dur, easing:'linear'});
   a.onfinish = () => el.remove();
+  el.onpointerdown = e => {
+    e.preventDefault(); if(el._boom) return; el._boom = true;
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    mpBoom(r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, r.width / 2, p);
+    a.cancel(); el.remove();
+  };
+}
+function mpBoom(x, y, rad, p){
+  const box = $('mFloat'), col = p.c[0], col2 = p.c[1];
+  const mk = (css, kf, dur) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;pointer-events:none;' + css; box.appendChild(d); d.animate(kf, {duration: dur, easing:'cubic-bezier(.1,.7,.3,1)', fill:'forwards'}).onfinish = () => d.remove(); return d; };
+  // onda d'urto e lampo
+  mk(`left:${x-rad}px;top:${y-rad}px;width:${rad*2}px;height:${rad*2}px;border-radius:50%;background:radial-gradient(circle,#fff,${col} 45%,transparent 70%)`, [{transform:'scale(.4)',opacity:1},{transform:'scale(2.4)',opacity:0}], 600);
+  mk(`left:${x-rad}px;top:${y-rad}px;width:${rad*2}px;height:${rad*2}px;border-radius:50%;border:3px solid ${col2}`, [{transform:'scale(.3)',opacity:.9},{transform:'scale(3)',opacity:0}], 800);
+  // frammenti
+  for(let i = 0; i < 22; i++){
+    const a2 = Math.random() * Math.PI * 2, d = rad * (1 + Math.random() * 2.4), sz = 3 + Math.random() * 7;
+    mk(`left:${x-sz/2}px;top:${y-sz/2}px;width:${sz}px;height:${sz}px;border-radius:50%;background:${Math.random()<.5?col:col2};box-shadow:0 0 8px ${col}`,
+       [{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a2)*d}px,${Math.sin(a2)*d}px) scale(.1)`,opacity:0}], 700 + Math.random() * 500);
+  }
+  // +10 monete
+  mk(`left:${x-40}px;top:${y-14}px;width:80px;text-align:center;font:700 22px Orbitron,sans-serif;color:#ffd25e;text-shadow:0 0 12px rgba(255,200,60,.8)`, [{transform:'translateY(0) scale(.6)',opacity:0},{transform:'translateY(-18px) scale(1.15)',opacity:1,offset:.25},{transform:'translateY(-70px) scale(1)',opacity:0}], 1300).textContent = '+10';
+  save.coins += 10; refreshCoins(); persist();
+  beep(880, .12, 'triangle', .08, -500); beep(1320, .1, 'sine', .06, 400);
 }
 function mpStart(){
   clearInterval(mpTimer); $('mFloat').innerHTML = ''; mpSpawn();

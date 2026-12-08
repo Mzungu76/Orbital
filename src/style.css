@@ -218,6 +218,6 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .langList button i{font:700 11px "Orbitron",sans-serif;font-style:normal;letter-spacing:1px;color:var(--muted)}
 .langList button.on i{color:var(--cyan)}
 
-.mfloat{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.mfp{position:absolute;left:0;top:0;object-fit:contain;opacity:.9;filter:drop-shadow(0 0 22px rgba(120,180,255,.35));will-change:transform}
+.mfloat{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.mfp{position:absolute;left:0;top:0;object-fit:contain;opacity:.9;filter:drop-shadow(0 0 22px rgba(120,180,255,.35));will-change:transform;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #missions>.shop{position:relative;z-index:1}
