@@ -2081,12 +2081,6 @@ $('langBtn').onclick = () => { audio(); renderLang(); state='shop'; show('langua
 $('langBack').onclick = toMenu;
 $('versusBtn').onclick = () => { audio(); vsLobby(); };
 $('vsPlay').onclick = vsFind;
-// Raddoppia le monete della partita (una volta). Qui in futuro si puo' agganciare un video con premio.
-$('doubleBtn').onclick = () => {
-  const b = $('doubleBtn'); if(b.disabled) return; b.disabled = true;
-  save.coins += b._n; $('overCoins').textContent = b._n * 2; b.textContent = tr('Doubled!');
-  persist(); refreshCoins(); refreshGoal(); beep(660,.1,'triangle',.07,440); setTimeout(()=>beep(990,.14,'triangle',.06,300),90);
-};
 $('vsBack').onclick = () => { VS.token++; toMenu(); };
 $('vsAgain').onclick = vsFind;
 $('vsMenu').onclick = toMenu;
@@ -2221,14 +2215,6 @@ function die(){
   $('final').textContent = score;
   $('overMsg').textContent = rec && score>0 ? tr('New best!') : tr('Best: {n}', {n: save.best});
   $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins; refreshGoal();
-  // raddoppio disponibile ogni 3 partite (la 3a, la 6a, ...)
-  const db = $('doubleBtn'), dh = $('doubleHint');
-  if(!BOT && !VS.on){ save.dblGames = (save.dblGames || 0) + 1; persist(); }
-  const wait = 3 - ((save.dblGames || 0) % 3 || 3), ready = !BOT && !VS.on && wait === 0;
-  db.classList.toggle('gone', !(ready && runCoins > 0)); db.disabled = false; db._n = runCoins;
-  db.textContent = tr('DOUBLE COINS +{n}', {n: runCoins});
-  dh.classList.toggle('gone', BOT || VS.on || ready);
-  dh.textContent = plural('Double coins available in {n} game', 'Double coins available in {n} games', wait);
   if(VS.on && !VS.decided) vsDecide('lose','died');
 }
 
