@@ -19,72 +19,80 @@
 <div class="vsHud gone" id="vsHud"><div class="vsP"><b id="vsHudMe">YOU</b><span id="vsHudMeLvl">Lv 1</span></div><div class="vsC"><div class="vsT" id="vsTimer">2:00</div><button class="vsSplitBtn" id="vsSplitBtn" aria-label="Show or hide your opponent">WATCH</button></div><div class="vsP r" id="vsHudOppBox"><b id="vsHudOpp">-</b><span id="vsHudOppLvl">Lv 1</span></div></div>
 <div class="vsPane" id="vsPane"><div class="vsPH"><b id="vsPN">-</b><span id="vsPL">Lv 1</span><div class="vsPB"><i id="vsPBar"></i></div></div><div id="vsFrameBox"></div></div>
 <button class="pause" id="pauseBtn" aria-label="Pause">II</button>
-<button class="landBtn gone" id="landBtn" aria-label="Land on the planet"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg>LAND</button>
-<div id="landUI" class="gone"><div class="landInfo"><div class="lt" id="landTitle"></div><div class="ls" id="landSub"></div><div class="lf" id="landFacts"></div></div><button class="btn" id="takeoffBtn">TAKE OFF</button></div>
+<button class="landBtn gone" id="landBtn" aria-label="Land on the planet"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg><span data-i18n>LAND</span></button>
+<div id="landUI" class="gone"><div class="landInfo"><div class="lt" id="landTitle"></div><div class="ls" id="landSub"></div><div class="lf" id="landFacts"></div></div><button class="btn" id="takeoffBtn" data-i18n>TAKE OFF</button></div>
 <button class="pause" id="musicBtn" aria-label="Music" style="right:64px;font-size:18px">♪</button>
 <canvas id="c"></canvas>
 
 <div class="overlay" id="menu">
   <div class="card">
     <h1>ORBIT</h1>
-    <p class="sub">Circle the Sun. Dodge the satellites.</p>
-    <div class="chosen"><img id="chosenImg" alt=""><span>Playing as <b id="chosenName" style="color:var(--ink)">Earth</b></span></div>
+    <p class="sub" data-i18n>Circle the Sun. Dodge the satellites.</p>
+    <div class="chosen"><img id="chosenImg" alt=""><span><span data-i18n>Playing as</span> <b id="chosenName" style="color:var(--ink)">Earth</b></span></div>
     <ul class="rules">
-      <li><span class="dot" style="background:var(--cyan);box-shadow:0 0 10px var(--cyan)"></span><span>Tap <b>outside</b> your orbit to move out a ring, <b>inside</b> to move in, and <b>on</b> it to reverse direction.</span></li>
-      <li><span class="dot" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span><span><b>Stars</b> give points, coins and powers. There are 8 kinds: see the <b>Guide</b>. Fill the bar to reach the next <b>level</b>.</span></li>
-      <li><span class="dot" style="background:var(--red);box-shadow:0 0 10px var(--red)"></span><span>Dodge the <b>satellites</b>: they're harmless only while blinking. There are 7 kinds, each nastier than the last. Watch out for <b>meteors</b> too: a red <b>!</b> shows where they come from. The <b>rocks</b> floating around you smash them.</span></li>
+      <li><span class="dot" style="background:var(--cyan);box-shadow:0 0 10px var(--cyan)"></span><span data-i18n>Tap <b>outside</b> your orbit to move out a ring, <b>inside</b> to move in, and <b>on</b> it to reverse direction.</span></li>
+      <li><span class="dot" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span><span data-i18n><b>Stars</b> give points, coins and powers. There are 8 kinds: see the <b>Guide</b>. Fill the bar to reach the next <b>level</b>.</span></li>
+      <li><span class="dot" style="background:var(--red);box-shadow:0 0 10px var(--red)"></span><span data-i18n>Dodge the <b>satellites</b>: they're harmless only while blinking. There are 7 kinds, each nastier than the last. Watch out for <b>meteors</b> too: a red <b>!</b> shows where they come from. The <b>rocks</b> floating around you smash them.</span></li>
     </ul>
-    <div class="row"><button class="btn" id="startBtn">PLAY</button><button class="btn alt" id="versusBtn">VERSUS MODE</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="missionsBtn">MISSIONS<span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn">GUIDE</button><button class="btn alt" id="adminBtn">ADMIN</button></div>
-    <div class="gfx"><span>Graphics</span><div class="seg"><button data-q="auto">Auto</button><button data-q="superlow">Super Low</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div><div class="gnote"></div>
+    <div class="row"><button class="btn" id="startBtn" data-i18n>PLAY</button><button class="btn alt" id="versusBtn" data-i18n>VERSUS MODE</button><button class="btn alt" id="shopBtn" data-i18n>SHOP</button><button class="btn alt" id="missionsBtn"><span data-i18n>MISSIONS</span><span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn" data-i18n>GUIDE</button><button class="btn alt" id="langBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:7px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Language<span class="langCur" id="langCur"></span></button><button class="btn alt" id="adminBtn">ADMIN</button></div>
+    <div class="gfx"><span data-i18n>Graphics</span><div class="seg"><button data-q="auto" data-i18n>Auto</button><button data-q="superlow" data-i18n>Super Low</button><button data-q="low" data-i18n>Low</button><button data-q="medium" data-i18n>Medium</button><button data-q="high" data-i18n>High</button></div></div><div class="gnote"></div>
     <div class="hint" id="recordLine">Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause</div>
   </div>
 </div>
 
 <div class="overlay hidden" id="shop">
   <div class="shop">
-    <h2>SHOP</h2>
-    <p class="sub">Each planet multiplies the coins you collect.</p>
+    <h2 data-i18n>SHOP</h2>
+    <p class="sub" data-i18n>Each planet multiplies the coins you collect.</p>
     <div class="grid" id="grid"></div>
-    <h3>TRAILS<small>Change the colour of your trail</small></h3>
+    <h3><span data-i18n>TRAILS</span><small data-i18n>Change the colour of your trail</small></h3>
     <div class="upg" id="trailBox"></div>
-    <h3>UPGRADES</h3>
+    <h3 data-i18n>UPGRADES</h3>
     <div class="upg" id="upg"></div>
-    <button class="btn alt" id="shopBack">BACK</button>
+    <button class="btn alt" id="shopBack" data-i18n>BACK</button>
   </div>
 </div>
 
 <div class="overlay hidden" id="guide">
   <div class="shop" style="max-width:460px">
-    <h2>GUIDE</h2>
-    <p class="sub">Some things only show up at higher levels.</p>
-    <h3 style="margin:22px 0 0;letter-spacing:2px;color:var(--gold)">STARS</h3>
+    <h2 data-i18n>GUIDE</h2>
+    <p class="sub" data-i18n>Some things only show up at higher levels.</p>
+    <h3 style="margin:22px 0 0;letter-spacing:2px;color:var(--gold)" data-i18n>STARS</h3>
     <ul class="glist" id="glist"></ul>
-    <h3 style="margin:4px 0 0;letter-spacing:2px;color:var(--red)">SATELLITES</h3>
+    <h3 style="margin:4px 0 0;letter-spacing:2px;color:var(--red)" data-i18n>SATELLITES</h3>
     <ul class="glist" id="slist"></ul>
-    <button class="btn alt" id="guideBack">BACK</button>
+    <button class="btn alt" id="guideBack" data-i18n>BACK</button>
   </div>
 </div>
 
 <div class="overlay hidden" id="missions">
   <div class="shop" style="max-width:460px">
-    <h2>MISSIONS</h2>
-    <p class="sub">Complete them while you play to earn coins.</p>
+    <h2 data-i18n>MISSIONS</h2>
+    <p class="sub" data-i18n>Complete them while you play to earn coins.</p>
     <div class="mlist" id="mlist"></div>
     <p class="mstat" id="mstat"></p>
-    <button class="btn alt" id="missionsBack">BACK</button>
+    <button class="btn alt" id="missionsBack" data-i18n>BACK</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="language">
+  <div class="card langCard">
+    <h1 style="font-size:34px">LANGUAGE</h1>
+    <div class="langList" id="langList"></div>
+    <div class="row"><button class="btn alt" id="langBack" data-i18n>BACK</button></div>
   </div>
 </div>
 
 <div class="overlay hidden" id="versus">
   <div class="card vsCard">
-    <h1 style="font-size:38px">VERSUS</h1>
-    <p class="sub" style="margin-bottom:14px">2 minutes. The higher level wins, or whoever stays alive longest.</p>
-    <label class="vsLbl" for="vsNick">Your nickname</label>
-    <input class="admIn" id="vsNick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname">
+    <h1 style="font-size:38px" data-i18n>VERSUS</h1>
+    <p class="sub" style="margin-bottom:14px" data-i18n>2 minutes. The higher level wins, or whoever stays alive longest.</p>
+    <label class="vsLbl" for="vsNick" data-i18n>Your nickname</label>
+    <input class="admIn" id="vsNick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" data-i18n-ph>
     <div class="admErr" id="vsErr">&nbsp;</div>
-    <div class="vsFace gone" id="vsFace"><div><b id="vsMe"></b><small>You</small></div><i>VS</i><div><b id="vsOpp"></b><small>Opponent</small></div></div>
+    <div class="vsFace gone" id="vsFace"><div><b id="vsMe"></b><small data-i18n>You</small></div><i>VS</i><div><b id="vsOpp"></b><small data-i18n>Opponent</small></div></div>
     <p class="sub" id="vsStatus"></p>
-    <div class="row"><button class="btn" id="vsPlay">GIOCA</button><button class="btn alt" id="vsBack">BACK</button></div>
+    <div class="row"><button class="btn" id="vsPlay" data-i18n>PLAY</button><button class="btn alt" id="vsBack" data-i18n>BACK</button></div>
   </div>
 </div>
 
@@ -94,25 +102,25 @@
     <p class="sub" id="vsWhy">&nbsp;</p>
     <div class="vsFace"><div><b id="vsRMe"></b><small id="vsRMeLvl"></small></div><i>VS</i><div><b id="vsROpp"></b><small id="vsROppLvl"></small></div></div>
     <p class="big" id="vsCoins">+75</p>
-    <p class="sub">coins</p>
-    <div class="row"><button class="btn" id="vsAgain">REMATCH</button><button class="btn alt" id="vsMenu">MENU</button></div>
+    <p class="sub" data-i18n>coins</p>
+    <div class="row"><button class="btn" id="vsAgain" data-i18n>REMATCH</button><button class="btn alt" id="vsMenu" data-i18n>MENU</button></div>
     <div class="hint" id="vsRec">&nbsp;</div>
   </div>
 </div>
 
 <div class="overlay hidden" id="over">
   <div class="card">
-    <p class="sub" style="margin-bottom:6px">Score</p>
+    <p class="sub" style="margin-bottom:6px" data-i18n>Score</p>
     <p class="big" id="final">0</p>
     <p class="sub" id="overMsg">&nbsp;</p>
-    <div class="stats"><div><b id="overLvl">1</b>level</div><div><b id="overCoins">0</b>coins earned</div></div>
-    <div class="row"><button class="btn" id="againBtn">TRY AGAIN</button><button class="btn alt" id="menuBtn">MENU</button></div>
-    <div class="hint">or press Enter</div>
+    <div class="stats"><div><b id="overLvl">1</b><span data-i18n>level</span></div><div><b id="overCoins">0</b><span data-i18n>coins earned</span></div></div>
+    <div class="row"><button class="btn" id="againBtn" data-i18n>TRY AGAIN</button><button class="btn alt" id="menuBtn" data-i18n>MENU</button></div>
+    <div class="hint" data-i18n>or press Enter</div>
   </div>
 </div>
 
 <div class="overlay hidden" id="paused">
-  <div class="card"><h1 style="font-size:40px">PAUSED</h1><p class="sub">&nbsp;</p><div class="row"><button class="btn" id="resumeBtn">RESUME</button><button class="btn alt" id="quitBtn">MENU</button><button class="btn alt" id="adminBtn2">ADMIN</button></div><div class="gfx"><span>Graphics</span><div class="seg"><button data-q="auto">Auto</button><button data-q="superlow">Super Low</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div><div class="gnote"></div></div>
+  <div class="card"><h1 style="font-size:40px" data-i18n>PAUSED</h1><p class="sub">&nbsp;</p><div class="row"><button class="btn" id="resumeBtn" data-i18n>RESUME</button><button class="btn alt" id="quitBtn">MENU</button><button class="btn alt" id="adminBtn2">ADMIN</button></div><div class="gfx"><span data-i18n>Graphics</span><div class="seg"><button data-q="auto" data-i18n>Auto</button><button data-q="superlow" data-i18n>Super Low</button><button data-q="low" data-i18n>Low</button><button data-q="medium" data-i18n>Medium</button><button data-q="high" data-i18n>High</button></div></div><div class="gnote"></div></div>
 </div>
 
 <div class="overlay hidden" id="adminLock">

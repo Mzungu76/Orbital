@@ -7,6 +7,7 @@ import '@fontsource/space-grotesk/400.css';
 import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import { registerSW } from 'virtual:pwa-register';
+import { t as tr, plural, setLang, getLang, detectLang, applyStatic, LANGS } from './i18n';
 // Istanza "avversario": un iframe che carica una copia della pagina (srcdoc) e si riconosce dal nome.
 // Cosi' funziona anche quando il gioco e' aperto in un visualizzatore o da file, senza un indirizzo a cui ricaricarsi.
 const IS_BOT = window.name.startsWith('orbit-bot');
@@ -17,6 +18,7 @@ if(!IS_BOT) registerSW({ immediate: true });
 // e senza input umano. La guida un pilota automatico che usa solo le azioni del giocatore.
 const BOT = IS_BOT;
 const BOT_Q = new URLSearchParams(window.name.split('?')[1] || '');
+setLang(detectLang(BOT ? BOT_Q.get('lang') : (() => { try{ return localStorage.getItem('orbita-lang'); }catch(e){ return null; } })()));
 let botScale = 0; // l'avversario usa la stessa scala del giocatore
 if(BOT){
   document.body.classList.add('bot');
@@ -51,7 +53,7 @@ function setGfxPref(p){
 const GFX_NAME = {superlow:'Super Low', low:'Low', medium:'Medium', high:'High'};
 function updGfxUI(){
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.q===gfxPref));
-  document.querySelectorAll('.gnote').forEach(n => n.textContent = gfxPref==='auto' ? 'Auto chose ' + GFX_NAME[gfxLevel] : '');
+  document.querySelectorAll('.gnote').forEach(n => n.textContent = gfxPref==='auto' ? tr('Auto chose {x}', {x: tr(GFX_NAME[gfxLevel])}) : '');
 }
 
 const VS = {on:false, t:0, opp:null, pending:null, decided:null, endIn:0, token:0, split:false};
@@ -709,8 +711,8 @@ function persist(){ try{ localStorage.setItem('orbita-save', JSON.stringify(save
 function refreshCoins(){ $('coins').textContent = save.coins; }
 function refreshMenu(){
   const p = byId(save.sel) || PLANETS[0];
-  $('chosenImg').src = icons[p.id]; $('chosenName').textContent = p.name;
-  $('recordLine').textContent = save.best ? `Best ${save.best} points · level ${save.bestLvl}` : 'Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause';
+  $('chosenImg').src = icons[p.id]; $('chosenName').textContent = tr(p.name);
+  $('recordLine').textContent = save.best ? tr('Best {score} points · level {lvl}', {score: save.best, lvl: save.bestLvl}) : tr('Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause');
   refreshCoins();
 }
 function renderShop(){
@@ -718,10 +720,10 @@ function renderShop(){
   PLANETS.forEach(p => {
     const owned = save.owned.includes(p.id), sel = save.sel === p.id;
     const d = document.createElement('div'); d.className = 'pl' + (sel?' sel':'');
-    d.innerHTML = `<img src="${icons[p.id]}" alt=""><div class="n">${p.name}</div><div class="m">×${p.mult} coins</div>`;
+    d.innerHTML = `<img src="${icons[p.id]}" alt=""><div class="n">${tr(p.name)}</div><div class="m">${tr('×{n} coins', {n: p.mult})}</div>`;
     const b = document.createElement('button');
-    if(sel){ b.className='using'; b.textContent='IN USE'; }
-    else if(owned){ b.textContent='USE'; b.onclick = () => { save.sel = p.id; persist(); beep(520,.08,'triangle',.06); renderShop(); refreshMenu(); }; }
+    if(sel){ b.className='using'; b.textContent=tr('IN USE'); }
+    else if(owned){ b.textContent=tr('USE'); b.onclick = () => { save.sel = p.id; persist(); beep(520,.08,'triangle',.06); renderShop(); refreshMenu(); }; }
     else { b.className='buy'; b.innerHTML = `<span class="coin"></span>${p.price}`; b.disabled = save.coins < p.price;
       b.onclick = () => { if(save.coins < p.price) return; save.coins -= p.price; save.owned.push(p.id); save.sel = p.id; persist();
         beep(660,.1,'triangle',.07,440); setTimeout(()=>beep(990,.12,'triangle',.06,300),90); renderShop(); refreshMenu(); }; }
@@ -777,10 +779,10 @@ function renderCoinShop(){
   save.trails = save.trails || ['default'];
   const tb = $('trailBox'); tb.innerHTML = '';
   TRAILS.forEach(u => { const owned = save.trails.includes(u.id), on = save.trail === u.id;
-    const d = upCard('trail:' + u.id, u.name, ({default:'Matches your planet.', gold:'Shines like treasure.', rose:'Soft pink glow.', emerald:'Bright green energy.', inferno:'Burns like a meteor.', rainbow:'Every colour, always moving.'})[u.id], '');
+    const d = upCard('trail:' + u.id, tr(u.name), tr(({default:'Matches your planet.', gold:'Shines like treasure.', rose:'Soft pink glow.', emerald:'Bright green energy.', inferno:'Burns like a meteor.', rainbow:'Every colour, always moving.'})[u.id]), '');
     let b;
-    if(on){ b = document.createElement('button'); b.className = 'on'; b.textContent = 'IN USE'; }
-    else if(owned){ b = document.createElement('button'); b.className = 'soon'; b.textContent = 'USE'; b.onclick = () => { save.trail = u.id; persist(); beep(520,.08,'triangle',.06); renderShop(); }; }
+    if(on){ b = document.createElement('button'); b.className = 'on'; b.textContent = tr('IN USE'); }
+    else if(owned){ b = document.createElement('button'); b.className = 'soon'; b.textContent = tr('USE'); b.onclick = () => { save.trail = u.id; persist(); beep(520,.08,'triangle',.06); renderShop(); }; }
     else b = coinBtn(u.price, () => { save.trails.push(u.id); save.trail = u.id; });
     d.appendChild(b); tb.appendChild(d); });
 }
@@ -881,15 +883,15 @@ function renderUpgrades(){
   const box = $('upg'); if(!box) return; box.innerHTML = '';
   UPGRADES.forEach(u => {
     const d = document.createElement('div'); d.className = 'up';
-    d.innerHTML = `<img src="${upgIcon(u.id)}" alt=""><div class="tx">${u.tag ? `<div class="tag">${u.tag}</div>` : ''}<div class="n">${u.name}</div><div class="d">${u.desc}</div><div class="s"></div></div>`;
+    d.innerHTML = `<img src="${upgIcon(u.id)}" alt=""><div class="tx">${u.tag ? `<div class="tag">${tr(u.tag)}</div>` : ''}<div class="n">${tr(u.name)}</div><div class="d">${tr(u.desc)}</div><div class="s"></div></div>`;
     const b = document.createElement('button'), note = d.querySelector('.s');
     const allOwned = u.id==='vip' && UPGRADES.every(x => x.consumable || x.id==='vip' || hasUpg(x.id));
-    if(!u.consumable && (hasUpg(u.id) || allOwned)){ b.className = 'owned'; b.textContent = 'OWNED'; }
+    if(!u.consumable && (hasUpg(u.id) || allOwned)){ b.className = 'owned'; b.textContent = tr('OWNED'); }
     else {
       b.textContent = priceLabel(u.price);
       if(!PAYMENTS_ENABLED) b.className = 'soon';
       b.onclick = () => {
-        if(!PAYMENTS_ENABLED){ note.textContent = 'Payments coming soon'; beep(220,.12,'triangle',.05,-60); return; }
+        if(!PAYMENTS_ENABLED){ note.textContent = tr('Payments coming soon'); beep(220,.12,'triangle',.05,-60); return; }
         // qui andrà collegato il pagamento vero; quando va a buon fine: grantUpgrade(u.id)
       };
     }
@@ -901,7 +903,7 @@ function renderUpgrades(){
 const LNAMES = ['Dawn','Low Orbit','Traffic','Constellation','Drift','Solar Storm','GPS Network','Orbital Jam','Armada','Total Chaos'];
 function level(n){
   return {
-    name: LNAMES[n-1] || ('Deep Space ' + (n-10)),
+    name: LNAMES[n-1] ? tr(LNAMES[n-1]) : tr('Deep Space {n}', {n: n-10}),
     target: 6 + n*3,
     maxSat: Math.min(1 + n, 10),
     satSpeed: .55 + n*.075,
@@ -1494,7 +1496,7 @@ function renderGuide(){
     const KS = {classic:1.65, fast:2.1, station:1.1, hopper:2.5, mine:2.6, hunter:2.6, laser:2.2};
     drawSatType(kc, fake, 46, 46, KS[T.id], .05, -2.3, 2);
     const li = document.createElement('li');
-    li.innerHTML = `<img src="${k.toDataURL()}" alt=""><div><div class="n">${T.name}</div><div class="d">${T.desc}</div><div class="l">${T.lvl>1 ? 'from level ' + T.lvl : 'always'}</div></div>`;
+    li.innerHTML = `<img src="${k.toDataURL()}" alt=""><div><div class="n">${tr(T.name)}</div><div class="d">${tr(T.desc)}</div><div class="l">${T.lvl>1 ? tr('from level {n}', {n: T.lvl}) : tr('always')}</div></div>`;
     $('slist').appendChild(li);
   });
   $('glist').innerHTML = '';
@@ -1503,7 +1505,7 @@ function renderGuide(){
     const kc = k.getContext('2d'); kc.scale(2, 2);
     drawStarType(kc, T.id, 46, 46, 17, 1.1);
     const li = document.createElement('li');
-    li.innerHTML = `<img src="${k.toDataURL()}" alt=""><div><div class="n">${T.name}</div><div class="d">${T.desc}</div><div class="l">${T.lvl>1 ? 'from level ' + T.lvl : 'always'}</div></div>`;
+    li.innerHTML = `<img src="${k.toDataURL()}" alt=""><div><div class="n">${tr(T.name)}</div><div class="d">${tr(T.desc)}</div><div class="l">${T.lvl>1 ? tr('from level {n}', {n: T.lvl}) : tr('always')}</div></div>`;
     $('glist').appendChild(li);
   });
 }
@@ -1534,12 +1536,12 @@ function reset(){
   nova = null; score = 0; lvl = 1; L = level(1); lvlPts = 0; runCoins = 0;
   satT = 2; starT = .4; shake = 0; deadT = 0; grace = 0;
   shieldT = slowT = magnetT = invuln = flash = 0; texts = [];
-  banner = {t:2.2, title:'LEVEL 1', sub:L.name};
+  banner = {t:2.2, title:tr('LEVEL {n}', {n:1}), sub:L.name};
   updHud();
 }
 function updHud(){
   $('score').textContent = score;
-  $('lvl').textContent = `Level ${lvl} · ${L.name}`;
+  $('lvl').textContent = tr('Level {n} · {name}', {n: lvl, name: L.name});
   $('bar').style.width = Math.min(100, lvlPts / L.target * 100) + '%';
   refreshCoins();
 }
@@ -1576,17 +1578,17 @@ function starXY(s){ return s.free ? [s.x, s.y] : pos(s.a, radii[s.ring]); }
 function say(x, y, txt, col){ texts.push({x, y, txt, col, life:1.1}); }
 // ---------- missioni ----------
 const MTYPES = {
-  stars:    {txt:n => `Collect ${n} stars`,                    goals:[10,25,50,100,200,350],  rew:[40,80,150,250,400,600]},
-  starsRun: {txt:n => `Collect ${n} stars in one game`,        goals:[5,10,18,28,40,55],      rew:[50,100,170,260,380,550], run:true},
-  score:    {txt:n => `Score ${n} points in one game`,         goals:[10,25,45,75,110,160],   rew:[50,100,170,260,380,550], run:true},
-  level:    {txt:n => `Reach level ${n}`,                      goals:[2,3,4,6,8,10],          rew:[40,90,160,260,400,600], run:true},
-  survive:  {txt:n => `Survive ${n} seconds in one game`,      goals:[30,60,90,140,200,280],  rew:[40,90,160,250,380,550], run:true},
-  smash:    {txt:n => `Smash ${n} meteor${n>1?'s':''} with your rocks`, goals:[1,3,6,10,16,25], rew:[50,100,170,260,380,550]},
-  rainbow:  {txt:n => `Collect ${n} rainbow star${n>1?'s':''}`, goals:[1,2,4,6,9,13],         rew:[60,120,200,300,420,600]},
-  jumps:    {txt:n => `Change ring ${n} times`,                goals:[25,60,120,220,350,500], rew:[30,70,130,220,340,500]},
-  shield:   {txt:n => `Block ${n} hit${n>1?'s':''} with a shield`, goals:[1,2,4,7,10,15],   rew:[50,100,170,260,380,550]},
-  land:     {txt:n => `Land on a planet ${n} time${n>1?'s':''}`, goals:[1,2,4,7,10,15],      rew:[30,60,110,180,260,380]},
-  games:    {txt:n => `Play ${n} game${n>1?"s":""}`,                       goals:[3,6,10,15,25,40],       rew:[30,60,110,180,260,380]},
+  stars:    {txt:n => tr('Collect {n} stars', {n}),                    goals:[10,25,50,100,200,350],  rew:[40,80,150,250,400,600]},
+  starsRun: {txt:n => tr('Collect {n} stars in one game', {n}),        goals:[5,10,18,28,40,55],      rew:[50,100,170,260,380,550], run:true},
+  score:    {txt:n => tr('Score {n} points in one game', {n}),         goals:[10,25,45,75,110,160],   rew:[50,100,170,260,380,550], run:true},
+  level:    {txt:n => tr('Reach level {n}', {n}),                      goals:[2,3,4,6,8,10],          rew:[40,90,160,260,400,600], run:true},
+  survive:  {txt:n => tr('Survive {n} seconds in one game', {n}),      goals:[30,60,90,140,200,280],  rew:[40,90,160,250,380,550], run:true},
+  smash:    {txt:n => plural('Smash {n} meteor with your rocks', 'Smash {n} meteors with your rocks', n), goals:[1,3,6,10,16,25], rew:[50,100,170,260,380,550]},
+  rainbow:  {txt:n => plural('Collect {n} rainbow star', 'Collect {n} rainbow stars', n), goals:[1,2,4,6,9,13],         rew:[60,120,200,300,420,600]},
+  jumps:    {txt:n => tr('Change ring {n} times', {n}),                goals:[25,60,120,220,350,500], rew:[30,70,130,220,340,500]},
+  shield:   {txt:n => plural('Block {n} hit with a shield', 'Block {n} hits with a shield', n), goals:[1,2,4,7,10,15],   rew:[50,100,170,260,380,550]},
+  land:     {txt:n => plural('Land on a planet {n} time', 'Land on a planet {n} times', n), goals:[1,2,4,7,10,15],      rew:[30,60,110,180,260,380]},
+  games:    {txt:n => plural('Play {n} game', 'Play {n} games', n),                       goals:[3,6,10,15,25,40],       rew:[30,60,110,180,260,380]},
 };
 const M_ACTIVE = 3;
 function mState(){
@@ -1610,7 +1612,7 @@ function mProgress(t, v, isMax){ if(BOT) return;
     m.prog = Math.min(np, m.goal); changed = true;
     if(m.prog >= m.goal){
       m.done = true;
-      if(state==='play') { say(cx, cy - radii[2]*.55, 'MISSION COMPLETE!', '#5effa8'); beep(784,.12,'triangle',.07,0); setTimeout(()=>beep(1046,.18,'triangle',.07,0),110); }
+      if(state==='play') { say(cx, cy - radii[2]*.55, tr('MISSION COMPLETE!'), '#5effa8'); beep(784,.12,'triangle',.07,0); setTimeout(()=>beep(1046,.18,'triangle',.07,0),110); }
     }
   }
   if(changed){ persist(); refreshMBadge(); }
@@ -1636,11 +1638,11 @@ function renderMissions(){
     d.innerHTML = `<div class="lvl">${m.tier}</div><div class="mx"><div class="mt">${T.txt(m.goal)}</div>
       <div class="mr"><span class="coin"></span>${m.rew}</div>
       <div class="bar"><i style="width:${Math.round(m.prog/m.goal*100)}%"></i></div>
-      <div class="pc">${m.done ? 'Completed!' : `${m.prog} / ${m.goal}` + (T.run ? ' · best this game' : '')}</div></div>`;
-    if(m.done){ const b = document.createElement('button'); b.innerHTML = `CLAIM`; b.onclick = () => claimMission(i); d.appendChild(b); }
+      <div class="pc">${m.done ? tr('Completed!') : `${m.prog} / ${m.goal}` + (T.run ? tr(' · best this game') : '')}</div></div>`;
+    if(m.done){ const b = document.createElement('button'); b.innerHTML = tr('CLAIM'); b.onclick = () => claimMission(i); d.appendChild(b); }
     box.appendChild(d);
   });
-  $('mstat').textContent = `Missions completed: ${M.done || 0}`;
+  $('mstat').textContent = tr('Missions completed: {n}', {n: M.done || 0});
 }
 function changeRing(d){
   const n = Math.max(0, Math.min(2, P.ring + d));
@@ -1766,14 +1768,14 @@ function levelUp(){
   for(const s of sats){ const [x,y] = pos(s.a, s.r); burst(x,y,'#ff4d5e',10,120); }
   sats = [];
   wave(cx,cy,radii[2]+60*S,'#ffd98a',1.4,8); wave(cx,cy,radii[1],'#9ff4ff',1.1,5);
-  banner = {t:2.4, title:'LEVEL ' + lvl, sub:`${L.name} · +${bonus} coins`};
+  banner = {t:2.4, title:tr('LEVEL {n}', {n: lvl}), sub:tr('{name} · +{n} coins', {name: L.name, n: bonus})};
   beep(523,.12,'triangle',.07); setTimeout(()=>beep(659,.12,'triangle',.07),110); setTimeout(()=>beep(784,.2,'triangle',.07,200),220);
   updHud();
   if(lvl === NOVA_LVL) startNova();
 }
 
 // ---------- schermate ----------
-function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin','versus','vsOver'].forEach(k => $(k).classList.toggle('hidden', k !== id));
+function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin','versus','vsOver','language'].forEach(k => $(k).classList.toggle('hidden', k !== id));
   $('hud').style.visibility = $('pauseBtn').style.visibility = $('vsHud').style.visibility = (id && id!=='paused') ? 'hidden' : 'visible';
   $('musicBtn').style.right = (id && id!=='paused') ? '16px' : '64px'; }
 // ---------- musica calma (generata) ----------
@@ -1842,7 +1844,7 @@ $('musicBtn').onclick = e => {
 refreshMusicBtn();
 
 function start(){ audio(); reset();
-  if(ADM.startLvl > 1){ lvl = ADM.startLvl; L = level(lvl); banner = {t:2.2, title:'LEVEL ' + lvl, sub:L.name}; updHud(); }
+  if(ADM.startLvl > 1){ lvl = ADM.startLvl; L = level(lvl); banner = {t:2.2, title:tr('LEVEL {n}', {n: lvl}), sub:L.name}; updHud(); }
   if(hasUpg('startShield')) shieldT = 10;
   state='play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1); mProgress('level', lvl, true); }
@@ -1852,7 +1854,7 @@ function firstGesture(){ audio(); if(state==='menu' || state==='shop') musicPlay
 addEventListener('pointerdown', firstGesture, {once:true});
 addEventListener('keydown', firstGesture, {once:true});
 function togglePause(){
-  if(state==='play'){ state='pause'; $('quitBtn').textContent = VS.on && !VS.decided ? 'FORFEIT' : 'MENU'; show('paused'); musicStop(.4); }
+  if(state==='play'){ state='pause'; $('quitBtn').textContent = VS.on && !VS.decided ? tr('FORFEIT') : tr('MENU'); show('paused'); musicStop(.4); }
   else if(state==='pause'){ state='play'; show(null); last=performance.now(); musicPlay(); }
 }
 refreshMBadge();
@@ -1866,7 +1868,7 @@ const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60)
 // pianeta casuale dell'avversario, mai uguale a quello che usi tu
 function botPlanetId(){ const pool = PLANETS.filter(p => p.id !== save.sel); return pool[Math.floor(rand(0, pool.length))].id; }
 function createFrameOpponent(nick){
-  const q = new URLSearchParams({gfx: gfxPref, planet: botPlanetId()});
+  const q = new URLSearchParams({gfx: gfxPref, lang: getLang(), planet: botPlanetId()});
   const f = document.createElement('iframe'); f.name = 'orbit-bot?' + q; f.srcdoc = PRISTINE_HTML; f.title = 'Opponent'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
   $('vsFrameBox').appendChild(f);
   return { nick, frame: f, alive: true, ready: false, lvl: 1, progress: 0, dead: false,
@@ -1887,25 +1889,25 @@ function vsLobby(){
   VS.token++; vsDropOpp();
   $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
   $('vsFace').classList.add('gone'); $('vsPlay').disabled = false;
-  $('vsStatus').textContent = `Win +${VS_STAKE} coins · Lose -${VS_STAKE} coins` + ((save.vsW||save.vsL) ? ` · Record ${save.vsW||0}W-${save.vsL||0}L` : '');
+  $('vsStatus').textContent = tr('Win +{n} coins · Lose -{n} coins', {n: VS_STAKE}) + ((save.vsW||save.vsL) ? tr(' · Record {w}W-{l}L', {w: save.vsW||0, l: save.vsL||0}) : '');
   state = 'shop'; show('versus');
 }
 function vsFind(){
   const nick = cleanNick($('vsNick').value);
-  if(nick.length < 2){ $('vsErr').textContent = 'Enter a nickname (2-14 characters).'; const i = $('vsNick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); return; }
+  if(nick.length < 2){ $('vsErr').textContent = tr('Enter a nickname (2-14 characters).'); const i = $('vsNick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); return; }
   audio(); save.nick = nick; persist(); $('vsErr').innerHTML = '&nbsp;';
   if(state === 'over'){ state = 'shop'; show('versus'); }
   vsDropOpp(); VS.on = false; const tk = ++VS.token;
-  $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Searching for an opponent...';
+  $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = tr('Searching for an opponent...');
   const opp = createFrameOpponent(BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))]); VS.pending = opp;
   setTimeout(() => {
     if(tk !== VS.token) return;
     $('vsMe').textContent = nick; $('vsOpp').textContent = opp.nick; $('vsFace').classList.remove('gone');
-    $('vsStatus').textContent = 'Opponent found!'; beep(660,.1,'triangle',.07,300);
+    $('vsStatus').textContent = tr('Opponent found!'); beep(660,.1,'triangle',.07,300);
     const begin = tries => {
       if(tk !== VS.token) return;
       if(opp.ready) vsStart(nick, opp);
-      else if(tries > 60){ vsDropOpp(); $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Could not start the match. Try again.'; $('vsPlay').disabled = false; }
+      else if(tries > 60){ vsDropOpp(); $('vsFace').classList.add('gone'); $('vsStatus').textContent = tr('Could not start the match. Try again.'); $('vsPlay').disabled = false; }
       else setTimeout(() => begin(tries + 1), 150);
     };
     setTimeout(() => begin(0), 1500);
@@ -1915,27 +1917,27 @@ function vsStart(nick, opp){
   reset(); if(hasUpg('startShield')) shieldT = 10;
   Object.assign(VS, {on:true, t:VS_TIME, opp, pending:null, decided:null, endIn:0, nick}); vsSetSplit(false, true);
   $('vsPN').textContent = opp.nick;
-  banner = {t:2.4, title:'VS ' + opp.nick, sub:'2:00 · highest level wins'};
+  banner = {t:2.4, title:tr('VS {nick}', {nick: opp.nick}), sub:tr('2:00 · highest level wins')};
   $('vsHudMe').textContent = nick; $('vsHudOpp').textContent = opp.nick; $('vsHudOppBox').classList.remove('out');
-  $('vsHud').classList.remove('gone'); updVsHud();
+  $('vsSplitBtn').textContent = tr('WATCH'); $('vsHud').classList.remove('gone'); updVsHud();
   state = 'play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1);
 }
 function updVsHud(){
   $('vsTimer').textContent = mmss(VS.t); $('vsTimer').classList.toggle('low', VS.t <= 15 && !VS.decided);
-  $('vsHudMeLvl').textContent = 'Lv ' + lvl;
-  const o = VS.opp; $('vsPL').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsPBar').style.width = Math.min(100, o.progress*100) + '%';
-  $('vsHudOppLvl').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsHudOppBox').classList.toggle('out', o.dead);
+  $('vsHudMeLvl').textContent = tr('Lv {n}', {n: lvl});
+  const o = VS.opp; $('vsPL').textContent = o.dead ? tr('OUT') : tr('Lv {n}', {n: o.lvl}); $('vsPBar').style.width = Math.min(100, o.progress*100) + '%';
+  $('vsHudOppLvl').textContent = o.dead ? tr('OUT') : tr('Lv {n}', {n: o.lvl}); $('vsHudOppBox').classList.toggle('out', o.dead);
 }
 // chiamata a ogni frame di gioco; ritorna true quando la schermata del risultato e' gia' pronta
 function vsTick(dt){
   if(VS.decided){ VS.endIn -= dt; if(VS.endIn <= 0){ vsShowResult(); return true; } return false; }
   VS.t = Math.max(0, VS.t - dt); VS.opp.update(dt);
-  if(VS.opp.dead){ vsDecide('win','opp'); VS.endIn = 1.8; invuln = 999; say(cx, cy - radii[2]*.55, VS.opp.nick + ' ELIMINATED', '#5effa8'); beep(784,.12,'triangle',.07,0); }
+  if(VS.opp.dead){ vsDecide('win','opp'); VS.endIn = 1.8; invuln = 999; say(cx, cy - radii[2]*.55, tr('{nick} ELIMINATED', {nick: VS.opp.nick}), '#5effa8'); beep(784,.12,'triangle',.07,0); }
   else if(VS.t <= 0){
     const mine = lvl + lvlPts / L.target, theirs = VS.opp.lvl + VS.opp.progress;
     vsDecide(mine > theirs ? 'win' : mine < theirs ? 'lose' : 'draw', 'time'); VS.endIn = 1.4; invuln = 999;
-    say(cx, cy - radii[2]*.55, "TIME'S UP", '#ffd98a');
+    say(cx, cy - radii[2]*.55, tr("TIME'S UP"), '#ffd98a');
   }
   updVsHud(); return false;
 }
@@ -1949,24 +1951,44 @@ function vsDecide(res, why){
 }
 function vsShowResult(){
   const d = VS.decided; state = 'over'; musicStop(1); vsSetSplit(false, true); if(VS.opp) VS.opp.destroy();
-  const t = $('vsTitle'); t.textContent = d.res === 'win' ? 'VICTORY' : d.res === 'lose' ? 'DEFEAT' : 'DRAW'; t.className = d.res;
-  $('vsWhy').textContent = d.why === 'died' ? 'You were eliminated.' : d.why === 'forfeit' ? 'You forfeited the match.' : d.why === 'opp' ? VS.opp.nick + ' was eliminated.'
-    : d.res === 'draw' ? 'Dead even when time ran out.' : `Time ran out: level ${d.myLvl} vs ${d.oppLvl}.`;
-  $('vsRMe').textContent = VS.nick; $('vsRMeLvl').textContent = 'Level ' + d.myLvl;
-  $('vsROpp').textContent = VS.opp.nick; $('vsROppLvl').textContent = d.oppDead ? 'Level ' + d.oppLvl + ' · out' : 'Level ' + d.oppLvl;
+  const t = $('vsTitle'); t.textContent = tr(d.res === 'win' ? 'VICTORY' : d.res === 'lose' ? 'DEFEAT' : 'DRAW'); t.className = d.res;
+  $('vsWhy').textContent = d.why === 'died' ? tr('You were eliminated.') : d.why === 'forfeit' ? tr('You forfeited the match.') : d.why === 'opp' ? tr('{nick} was eliminated.', {nick: VS.opp.nick})
+    : d.res === 'draw' ? tr('Dead even when time ran out.') : tr('Time ran out: level {a} vs {b}.', {a: d.myLvl, b: d.oppLvl});
+  $('vsRMe').textContent = VS.nick; $('vsRMeLvl').textContent = tr('Level {n}', {n: d.myLvl});
+  $('vsROpp').textContent = VS.opp.nick; $('vsROppLvl').textContent = d.oppDead ? tr('Level {n} · out', {n: d.oppLvl}) : tr('Level {n}', {n: d.oppLvl});
   const c = $('vsCoins'); c.textContent = (d.delta > 0 ? '+' : d.delta < 0 ? '-' : '') + Math.abs(d.delta); c.className = 'big ' + (d.delta > 0 ? 'win' : d.delta < 0 ? 'lose' : 'draw');
-  $('vsRec').textContent = `Record ${save.vsW||0}W-${save.vsL||0}L · or press Enter for a rematch`;
+  $('vsRec').textContent = tr('Record {w}W-{l}L · or press Enter for a rematch', {w: save.vsW||0, l: save.vsL||0});
   beep(d.res === 'win' ? 880 : 220, .3, 'triangle', .08, d.res === 'win' ? 200 : -100);
   show('vsOver');
 }
 function vsSetSplit(on, force){
   if(on === VS.split) return;
   if(on && !(VS.on && !VS.decided && (state==='play' || state==='pause'))) return;
-  VS.split = on; $('vsSplitBtn').textContent = on ? 'CLOSE' : 'WATCH';
+  VS.split = on; $('vsSplitBtn').textContent = tr(on ? 'CLOSE' : 'WATCH');
   vsLayoutClasses(); resize();
   if(!force){ invuln = Math.max(invuln, .8); meteors = []; } // l'arena si sposta: un attimo di protezione
 }
 $('vsSplitBtn').onclick = e => { e.stopPropagation(); vsSetSplit(!VS.split); };
+// ---------- lingua ----------
+function renderLang(){
+  const box = $('langList'); box.innerHTML = '';
+  LANGS.forEach(lg => {
+    const b = document.createElement('button'); b.className = lg.code === getLang() ? 'on' : '';
+    b.innerHTML = `<span>${lg.name}</span><i>${lg.code.toUpperCase()}</i>`;
+    b.onclick = () => chooseLang(lg.code); box.appendChild(b);
+  });
+}
+function applyLang(){
+  applyStatic(); $('langCur').textContent = getLang().toUpperCase();
+  $('vsSplitBtn').textContent = tr(VS.split ? 'CLOSE' : 'WATCH');
+  refreshMenu(); updGfxUI(); renderLang();
+}
+function chooseLang(code){
+  setLang(code); try{ localStorage.setItem('orbita-lang', code); }catch(e){}
+  applyLang(); beep(660,.08,'triangle',.06,220);
+}
+$('langBtn').onclick = () => { audio(); renderLang(); state='shop'; show('language'); };
+$('langBack').onclick = toMenu;
 $('versusBtn').onclick = () => { audio(); vsLobby(); };
 $('vsPlay').onclick = vsFind;
 $('vsBack').onclick = () => { VS.token++; toMenu(); };
@@ -2030,7 +2052,7 @@ function die(){
     const [x,y] = pos(P.a, P.r);
     burst(x,y,'#ff7ad9',40,260); wave(x,y,120*S,'#ff7ad9',.8,6); flash = Math.max(flash,.3); shake = 8*S;
     for(const s of sats){ const [kx,ky] = pos(s.a, s.r); if(Math.hypot(kx-x, ky-y) < 80*S){ burst(kx,ky,'#ff4d5e',10,140); s.age = 99; s.killed = true; } }
-    say(x, y, 'SECOND CHANCE!', '#ff7ad9'); beep(330,.25,'triangle',.08,500); setTimeout(()=>beep(660,.25,'triangle',.07,300),120);
+    say(x, y, tr('SECOND CHANCE!'), '#ff7ad9'); beep(330,.25,'triangle',.08,500); setTimeout(()=>beep(660,.25,'triangle',.07,300),120);
     return;
   }
   musicStop(1.5);
@@ -2044,7 +2066,7 @@ function die(){
   if(lvl > save.bestLvl) save.bestLvl = lvl;
   persist();
   $('final').textContent = score;
-  $('overMsg').textContent = rec && score>0 ? 'New best!' : 'Best: ' + save.best;
+  $('overMsg').textContent = rec && score>0 ? tr('New best!') : tr('Best: {n}', {n: save.best});
   $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins;
   if(VS.on && !VS.decided) vsDecide('lose','died');
 }
@@ -2105,7 +2127,7 @@ function updateDebris(dt, px, py){
     const dx = m.x - d.x, dy = m.y - d.y, dist = Math.hypot(dx, dy), sp = 900*S*dt;
     if(dist <= sp + m.R*.7){
       d.gone = true; meteorBlast(m, '#ffcf9a', true); burst(m.x, m.y, '#b9a796', 14, 180);
-      mProgress('smash', 1); shake = Math.max(shake, 3*S); say(m.x, m.y, 'SMASHED!', '#ffcf9a'); beep(140, .25, 'square', .05, -60);
+      mProgress('smash', 1); shake = Math.max(shake, 3*S); say(m.x, m.y, tr('SMASHED!'), '#ffcf9a'); beep(140, .25, 'square', .05, -60);
       continue;
     }
     d.x += dx/dist*sp; d.y += dy/dist*sp;
@@ -2166,7 +2188,7 @@ function updateMeteors(dt, px, py){
   updateDebris(dt, px, py);
   if(grace <= 0){ meteorT -= dt; }
   if(meteorT <= 0){
-    if(lvl >= 4 && Math.random() < .25){ spawnMeteor(0); spawnMeteor(.45); spawnMeteor(.9); say(cx, cy - radii[2] - 10*S, 'METEOR SHOWER!', '#ff9a5e'); }
+    if(lvl >= 4 && Math.random() < .25){ spawnMeteor(0); spawnMeteor(.45); spawnMeteor(.9); say(cx, cy - radii[2] - 10*S, tr('METEOR SHOWER!'), '#ff9a5e'); }
     else spawnMeteor(0);
     meteorT = rand(.8, 1.3)*Math.max(4.5, 11 - lvl*.7);
   }
@@ -2185,7 +2207,7 @@ function updateMeteors(dt, px, py){
     const out = 60*S + m.R*2;
     if(m.moved > .5 && (m.x < -out || m.x > W + out || m.y < -out || m.y > H + out)){ m.dead = true; continue; }
     if(state==='play' && Math.hypot(m.x - px, m.y - py) < m.R*.85 + 10*S && invuln <= 0 && !(ADM.noclip && !VS.on)){
-      if(shieldT > 0){ shieldT = 0; invuln = .8; meteorBlast(m, '#5effa8', true); shake = 6*S; mProgress('shield', 1); say(m.x, m.y, 'BLOCKED!', '#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
+      if(shieldT > 0){ shieldT = 0; invuln = .8; meteorBlast(m, '#5effa8', true); shake = 6*S; mProgress('shield', 1); say(m.x, m.y, tr('BLOCKED!'), '#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
       meteorBlast(m, '#ffb46a', true); die(); return;
     }
   }
@@ -2323,15 +2345,15 @@ function update(dt){
       const c = Math.max(1, Math.round(T.pts * planet.mult * (T.coinX||1) * (hasUpg('doubleCoins') ? 2 : 1))); save.coins += c; runCoins += c;
       wave(sx, sy, (T.pts>=3 ? 46 : 26)*S, T.id==='rainbow' ? '#ffffff' : T.col, .5, 3);
       burst(sx,sy, T.id==='rainbow' ? `hsl(${(time*240)%360},95%,65%)` : T.col, T.pts>=3?26:16, 150);
-      if(T.id==='shield'){ shieldT = 10; say(sx,sy,'SHIELD!',T.col); beep(440,.18,'sine',.07,440); }
-      else if(T.id==='slow'){ slowT = 5; say(sx,sy,'SLOW-MO!',T.col); beep(500,.3,'sine',.07,-300); }
-      else if(T.id==='magnet'){ magnetT = 6; say(sx,sy,'MAGNET!',T.col); beep(700,.15,'square',.04,300); }
+      if(T.id==='shield'){ shieldT = 10; say(sx,sy,tr('SHIELD!'),T.col); beep(440,.18,'sine',.07,440); }
+      else if(T.id==='slow'){ slowT = 5; say(sx,sy,tr('SLOW-MO!'),T.col); beep(500,.3,'sine',.07,-300); }
+      else if(T.id==='magnet'){ magnetT = 6; say(sx,sy,tr('MAGNET!'),T.col); beep(700,.15,'square',.04,300); }
       else if(T.id==='nova'){
-        say(sx,sy,'SUPERNOVA!','#ffffff'); flash = .6; shake = 8*S; wave(sx,sy,Math.max(W,H),'#ffffff',1.2,10); wave(sx,sy,radii[2],'#b9c8ff',.9,6);
+        say(sx,sy,tr('SUPERNOVA!'),'#ffffff'); flash = .6; shake = 8*S; wave(sx,sy,Math.max(W,H),'#ffffff',1.2,10); wave(sx,sy,radii[2],'#b9c8ff',.9,6);
         for(const k of sats){ const [kx,ky] = pos(k.a,k.r); burst(kx,ky,'#ff4d5e',12,160); score++; lvlPts++; }
         sats = []; satT = 1.2; for(const m of meteors) if(!m.dead && m.warn <= 0) meteorBlast(m); beep(120,.6,'sawtooth',.08,600);
       }
-      else { say(sx,sy,'+' + T.pts + (T.coinX ? '  coins ×' + T.coinX : ''), T.id==='rainbow' ? '#ffffff' : T.col);
+      else { say(sx,sy,'+' + T.pts + (T.coinX ? tr('  coins ×{n}', {n: T.coinX}) : ''), T.id==='rainbow' ? '#ffffff' : T.col);
         beep(T.pts>=3?880:660,.09,'triangle',.07,T.pts>=3?440:220); }
       persist(); updHud();
       if(lvlPts >= L.target){ levelUp(); break; }
@@ -2342,8 +2364,8 @@ function update(dt){
     const [kx,ky] = pos(s.a, s.r);
     const beam = s.phase==='fire' && Math.abs(angDiff(P.a, s.a)) * P.r < 9*S;
     if(invuln<=0 && !(ADM.noclip && !VS.on) && (beam || Math.hypot(kx-px, ky-py) < SATT[s.type].hit*S)){
-      if(beam && shieldT>0){ shieldT = 0; invuln = 1; burst(px,py,'#5effa8',24,200); mProgress('shield', 1); say(px,py,'BLOCKED!','#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
-      if(shieldT>0){ shieldT = 0; invuln = .8; s.age = 99; s.killed = true; burst(kx,ky,'#5effa8',24,200); shake = 6*S; mProgress('shield', 1); say(kx,ky,'BLOCKED!','#5effa8'); wave(px,py,60*S,'#5effa8',.6,5); beep(300,.2,'triangle',.08,-150); continue; }
+      if(beam && shieldT>0){ shieldT = 0; invuln = 1; burst(px,py,'#5effa8',24,200); mProgress('shield', 1); say(px,py,tr('BLOCKED!'),'#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
+      if(shieldT>0){ shieldT = 0; invuln = .8; s.age = 99; s.killed = true; burst(kx,ky,'#5effa8',24,200); shake = 6*S; mProgress('shield', 1); say(kx,ky,tr('BLOCKED!'),'#5effa8'); wave(px,py,60*S,'#5effa8',.6,5); beep(300,.2,'triangle',.08,-150); continue; }
       die(); break;
     }
   }
@@ -2736,9 +2758,9 @@ function startLanding(){
   LS = {ph:'enter', t:0, snap, px, py, scene:buildLand(), dust:[], comp:0, compV:0, ly:-80*S, thrust:0, sndT:0};
   state = 'land'; show(null); mProgress('land', 1);
   $('hud').style.visibility = $('pauseBtn').style.visibility = 'hidden';
-  $('landTitle').textContent = LS.scene.sc.name || planet.name;
-  $('landSub').textContent = LS.scene.sc.sub;
-  $('landFacts').innerHTML = LS.scene.sc.facts.map(f => `<span>${f}</span>`).join('');
+  $('landTitle').textContent = tr(LS.scene.sc.name || planet.name);
+  $('landSub').textContent = tr(LS.scene.sc.sub);
+  $('landFacts').innerHTML = LS.scene.sc.facts.map(f => `<span>${tr(f)}</span>`).join('');
   beep(140, 1.2, 'sawtooth', .025, -90);
 }
 function takeOff(){
@@ -3358,7 +3380,7 @@ if(BOT){
     run(sec){ let t = 0; while(t < sec && state === 'play'){ pilot(1/60); update(1/60); t += 1/60; } return {t, lvl, dead: state !== 'play', score}; } };
   if(parent !== window) parent.postMessage({t:'ready'}, '*');
 } else {
-  reset(); refreshMenu(); show("menu");
+  applyLang(); reset(); refreshMenu(); show("menu");
   requestAnimationFrame(loop);
 }
 })();

@@ -207,3 +207,13 @@ body.vsTB .bar,body.vsLR .bar{margin-top:3px;height:4px}
 
 /* ---- istanza "avversario": stesso gioco, senza interfaccia ---- */
 body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBtn,body.bot #landUI,body.bot .vsHud,body.bot .vsPane{display:none!important}
+
+/* ---- Language ---- */
+.langCur{margin-left:8px;padding:2px 7px;border-radius:999px;background:rgba(94,242,255,.16);color:var(--cyan);font:700 10px "Orbitron",sans-serif;letter-spacing:1px}
+.langCard{width:min(340px,100%)}
+.langList{display:grid;gap:10px;margin:18px 0 22px}
+.langList button{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:16px;border:1px solid rgba(160,180,255,.22);background:rgba(255,255,255,.04);color:var(--ink);font:600 17px "Space Grotesk",sans-serif;cursor:pointer;text-align:left}
+.langList button:hover{border-color:rgba(94,242,255,.5);background:rgba(255,255,255,.09)}
+.langList button.on{border-color:var(--cyan);box-shadow:0 0 18px rgba(94,242,255,.3),inset 0 0 14px rgba(94,242,255,.1)}
+.langList button i{font:700 11px "Orbitron",sans-serif;font-style:normal;letter-spacing:1px;color:var(--muted)}
+.langList button.on i{color:var(--cyan)}
