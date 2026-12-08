@@ -231,5 +231,7 @@ const es: Record<string, string> = {
   "Deep violet stardust.": "Polvo estelar violeta intenso.",
   "Glacier": "Glaciar",
   "Frozen starlight.": "Luz estelar helada.",
+  "Double coins available in {n} game": "Duplicar monedas disponible en {n} partida",
+  "Double coins available in {n} games": "Duplicar monedas disponible en {n} partidas",
 };
 export default es;

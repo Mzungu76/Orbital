@@ -231,5 +231,7 @@ const fr: Record<string, string> = {
   "Deep violet stardust.": "Poussière d'étoiles violet profond.",
   "Glacier": "Glacier",
   "Frozen starlight.": "Lumière d'étoiles gelée.",
+  "Double coins available in {n} game": "Doublement des pièces disponible dans {n} partie",
+  "Double coins available in {n} games": "Doublement des pièces disponible dans {n} parties",
 };
 export default fr;

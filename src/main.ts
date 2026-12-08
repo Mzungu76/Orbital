@@ -2160,8 +2160,14 @@ function die(){
   $('final').textContent = score;
   $('overMsg').textContent = rec && score>0 ? tr('New best!') : tr('Best: {n}', {n: save.best});
   $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins; refreshGoal();
-  const db = $('doubleBtn'); db.classList.toggle('gone', BOT || VS.on || runCoins < 1); db.disabled = false; db._n = runCoins;
+  // raddoppio disponibile ogni 3 partite (la 3a, la 6a, ...)
+  const db = $('doubleBtn'), dh = $('doubleHint');
+  if(!BOT && !VS.on){ save.dblGames = (save.dblGames || 0) + 1; persist(); }
+  const wait = 3 - ((save.dblGames || 0) % 3 || 3), ready = !BOT && !VS.on && wait === 0;
+  db.classList.toggle('gone', !(ready && runCoins > 0)); db.disabled = false; db._n = runCoins;
   db.textContent = tr('DOUBLE COINS +{n}', {n: runCoins});
+  dh.classList.toggle('gone', BOT || VS.on || ready);
+  dh.textContent = plural('Double coins available in {n} game', 'Double coins available in {n} games', wait);
   if(VS.on && !VS.decided) vsDecide('lose','died');
 }
 
