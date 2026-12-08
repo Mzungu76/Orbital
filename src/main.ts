@@ -56,7 +56,7 @@ function updGfxUI(){
   document.querySelectorAll('.gnote').forEach(n => n.textContent = gfxPref==='auto' ? tr('Auto chose {x}', {x: tr(GFX_NAME[gfxLevel])}) : '');
 }
 
-const VS = {on:false, t:0, opp:null, pending:null, decided:null, endIn:0, token:0, split:false};
+const VS = {on:false, t:0, opp:null, pending:null, decided:null, endIn:0, token:0, split:false, sendT:0};
 const vsPane = document.getElementById('vsPane');
 // Schermo diviso della Versus Mode: portrait (telefono) = sopra/sotto, landscape (PC) = sinistra/destra
 function vsLayoutClasses(){
@@ -1912,7 +1912,7 @@ addEventListener('message', e => {
   const m = e.data; if(!m || typeof m !== 'object') return;
   if(BOT){ if(e.source === parent && m.t === 'step') botStep(m.dt, m.draw, m.S); return; }
   for(const o of [VS.pending, VS.opp]){
-    if(!o || !o.alive || e.source !== o.frame.contentWindow) continue;
+    if(!o || !o.alive || !o.frame || e.source !== o.frame.contentWindow) continue;
     if(m.t === 'ready') o.ready = true;
     else if(m.t === 'state'){ o.lvl = m.lvl; o.progress = m.progress; o.dead = !!m.dead; }
   }
@@ -1931,6 +1931,12 @@ function vsFind(){
   if(state === 'over'){ state = 'shop'; show('versus'); }
   vsDropOpp(); VS.on = false; const tk = ++VS.token;
   $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = tr('Searching for an opponent...');
+  const fallback = () => { if(tk === VS.token) vsFindBot(nick, tk); };
+  if(!vsCanOnline()) return fallback();
+  vsSearchOnline(nick, tk, opp => { if(tk !== VS.token) return; if(opp) vsAnnounce(nick, opp, tk, 1500); else fallback(); });
+}
+// avversario finto (bot) quando non c'e' nessuno online
+function vsFindBot(nick, tk){
   const opp = createFrameOpponent(BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))]); VS.pending = opp;
   setTimeout(() => {
     if(tk !== VS.token) return;
@@ -1944,6 +1950,47 @@ function vsFind(){
     };
     setTimeout(() => begin(0), 1500);
   }, rand(1100, 2300));
+}
+// ---------- partite online (Worker + Durable Object) ----------
+const vsCanOnline = () => !BOT && /^https?:$/.test(location.protocol);
+function vsAnnounce(nick, opp, tk, wait){
+  $('vsMe').textContent = nick; $('vsOpp').textContent = opp.nick; $('vsFace').classList.remove('gone');
+  $('vsStatus').textContent = tr('Opponent found!'); beep(660,.1,'triangle',.07,300);
+  setTimeout(() => { if(tk === VS.token && opp.alive) vsStart(nick, opp); }, wait);
+}
+function makeRemoteOpponent(ws, nick){
+  const view = document.createElement('div'); view.className = 'vsLive';
+  view.innerHTML = '<small></small><b>Lv 1</b><div class="vsPB"><i></i></div>';
+  $('vsFrameBox').appendChild(view);
+  const o = { nick, frame:null, view, online:true, alive:true, ready:true, lvl:1, progress:0, dead:false,
+    update(){}, send(m){ if(ws.readyState === 1) ws.send(JSON.stringify(m)); },
+    destroy(){ this.alive = false; view.remove(); try{ ws.close(); }catch(e){} } };
+  ws.onmessage = ev => { let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if(m.t === 'state'){ o.lvl = m.lvl|0; o.progress = +m.progress || 0; o.dead = !!m.dead; } else if(m.t === 'left') o.dead = true; };
+  ws.onclose = () => { if(o.alive) o.dead = true; }; // si e' scollegato: perde
+  return o;
+}
+function vsSearchOnline(nick, tk, cb){
+  const base = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  let q = null, r = null, fin = false, t2 = 0;
+  const kill = () => { try{ q && q.close(); }catch(e){} try{ r && r.close(); }catch(e){} };
+  const end = v => { if(fin) return; fin = true; clearTimeout(t1); clearTimeout(t2); if(!v) kill(); cb(v); };
+  VS.pending = { alive:true, destroy(){ this.alive = false; fin = true; clearTimeout(t1); clearTimeout(t2); kill(); } };
+  const t1 = setTimeout(() => end(null), 7000); // nessuno online: si gioca contro un bot
+  try{ q = new WebSocket(`${base}/ws/queue?nick=${encodeURIComponent(nick)}&stake=${VS_STAKE}`); }catch(e){ return end(null); }
+  q.onerror = () => { if(!r) end(null); };
+  q.onmessage = ev => {
+    let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if(m.t !== 'match' || r) return;
+    clearTimeout(t1); t2 = setTimeout(() => end(null), 8000);
+    try{ r = new WebSocket(`${base}/ws/room/${m.room}?nick=${encodeURIComponent(nick)}`); }catch(e){ return end(null); }
+    const oppNick = cleanNick(m.nick) || 'Player';
+    r.onerror = () => end(null);
+    r.onclose = () => end(null);
+    r.onmessage = e2 => { let k; try{ k = JSON.parse(e2.data); }catch(e){ return; }
+      if(k.t === 'start' && !fin){ const o = makeRemoteOpponent(r, cleanNick(k.nick) || oppNick); VS.pending = o; end(o); }
+      else if(k.t === 'timeout') end(null); };
+  };
 }
 function vsStart(nick, opp){
   takeBoost(); reset(); if(hasUpg('startShield') || runBoost.shield) shieldT = 10;
@@ -1959,12 +2006,14 @@ function updVsHud(){
   $('vsTimer').textContent = mmss(VS.t); $('vsTimer').classList.toggle('low', VS.t <= 15 && !VS.decided);
   $('vsHudMeLvl').textContent = tr('Lv {n}', {n: lvl});
   const o = VS.opp; $('vsPL').textContent = o.dead ? tr('OUT') : tr('Lv {n}', {n: o.lvl}); $('vsPBar').style.width = Math.min(100, o.progress*100) + '%';
+  if(o.view){ o.view.firstChild.textContent = o.nick; o.view.children[1].textContent = o.dead ? tr('OUT') : tr('Lv {n}', {n: o.lvl}); o.view.lastChild.firstChild.style.width = Math.min(100, o.progress*100) + '%'; }
   $('vsHudOppLvl').textContent = o.dead ? tr('OUT') : tr('Lv {n}', {n: o.lvl}); $('vsHudOppBox').classList.toggle('out', o.dead);
 }
 // chiamata a ogni frame di gioco; ritorna true quando la schermata del risultato e' gia' pronta
 function vsTick(dt){
   if(VS.decided){ VS.endIn -= dt; if(VS.endIn <= 0){ vsShowResult(); return true; } return false; }
   VS.t = Math.max(0, VS.t - dt); VS.opp.update(dt);
+  if(VS.opp.online && (VS.sendT -= dt) <= 0){ VS.sendT = .2; VS.opp.send({t:'state', lvl, progress: lvlPts / L.target, dead:false}); }
   if(VS.opp.dead){ vsDecide('win','opp'); VS.endIn = 1.8; invuln = 999; say(cx, cy - radii[2]*.55, tr('{nick} ELIMINATED', {nick: VS.opp.nick}), '#5effa8'); beep(784,.12,'triangle',.07,0); }
   else if(VS.t <= 0){
     const mine = lvl + lvlPts / L.target, theirs = VS.opp.lvl + VS.opp.progress;
@@ -1979,6 +2028,7 @@ function vsDecide(res, why){
   save.coins = Math.max(0, save.coins + delta);
   if(res === 'win') save.vsW = (save.vsW||0) + 1; else if(res === 'lose') save.vsL = (save.vsL||0) + 1;
   persist(); refreshCoins();
+  if(res === 'lose' && VS.opp.online && (why === 'died' || why === 'forfeit')) VS.opp.send({t:'state', lvl, progress: 0, dead:true});
   VS.decided = {res, why, delta, myLvl: lvl, oppLvl: VS.opp.lvl, oppDead: VS.opp.dead};
 }
 function vsShowResult(){
