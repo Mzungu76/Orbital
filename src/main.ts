@@ -7,17 +7,21 @@ import '@fontsource/space-grotesk/400.css';
 import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import { registerSW } from 'virtual:pwa-register';
-if(!/[?&]bot=1/.test(location.search)) registerSW({ immediate: true });
+// Istanza "avversario": un iframe che carica una copia della pagina (srcdoc) e si riconosce dal nome.
+// Cosi' funziona anche quando il gioco e' aperto in un visualizzatore o da file, senza un indirizzo a cui ricaricarsi.
+const IS_BOT = window.name.startsWith('orbit-bot');
+const PRISTINE_HTML = IS_BOT ? '' : '<!DOCTYPE html>' + document.documentElement.outerHTML;
+if(!IS_BOT) registerSW({ immediate: true });
 (() => {
 // Istanza "avversario" (iframe della Versus Mode): e' il gioco vero, ma senza interfaccia, audio, salvataggi
 // e senza input umano. La guida un pilota automatico che usa solo le azioni del giocatore.
-const BOT = /[?&]bot=1/.test(location.search);
-const BOT_Q = new URLSearchParams(location.search);
+const BOT = IS_BOT;
+const BOT_Q = new URLSearchParams(window.name.split('?')[1] || '');
 let botScale = 0; // l'avversario usa la stessa scala del giocatore
 if(BOT){
   document.body.classList.add('bot');
   const mem = {'orbita-gfx': BOT_Q.get('gfx') || null};
-  Object.defineProperty(window, 'localStorage', {value: {getItem: k => (k in mem ? mem[k] : null), setItem(){}, removeItem(){}}});
+  try{ Object.defineProperty(window, 'localStorage', {value: {getItem: k => (k in mem ? mem[k] : null), setItem(){}, removeItem(){}}}); }catch(e){}
 }
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -1860,9 +1864,8 @@ const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith
 const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
 const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
 function createFrameOpponent(nick){
-  const u = new URL(location.href); u.search = ''; u.hash = '';
-  u.searchParams.set('bot', '1'); u.searchParams.set('gfx', gfxPref); u.searchParams.set('planet', PLANETS[Math.floor(rand(0, PLANETS.length))].id);
-  const f = document.createElement('iframe'); f.src = u.href; f.title = 'Opponent'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+  const q = new URLSearchParams({gfx: gfxPref, planet: PLANETS[Math.floor(rand(0, PLANETS.length))].id});
+  const f = document.createElement('iframe'); f.name = 'orbit-bot?' + q; f.srcdoc = PRISTINE_HTML; f.title = 'Opponent'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
   $('vsFrameBox').appendChild(f);
   return { nick, frame: f, alive: true, ready: false, lvl: 1, progress: 0, dead: false,
     update(dt){ if(this.alive && this.ready) f.contentWindow.postMessage({t:'step', dt, draw: VS.split && state==='play', S}, '*'); },
