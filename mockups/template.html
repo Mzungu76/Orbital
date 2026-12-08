@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit – tre direzioni grafiche</title>
+<style>
+/*FONTS*/
+:root{--page:#0c0d12;--pageInk:#e9e8ee;--pageMuted:#8d8c99}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--pageInk);font-family:"Space Grotesk",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 24px 96px}
+.intro h1{font:600 34px/1.15 "Space Grotesk";margin:0 0 10px;letter-spacing:-.5px}
+.intro p{max-width:62ch;color:var(--pageMuted);line-height:1.6;margin:0}
+.dir{margin-top:96px}
+.dir>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:56px;max-width:980px;margin-bottom:44px;align-items:start}
+.dir>div:first-child>*{grid-column:1}
+.dir>div:first-child>.facts{grid-column:2;grid-row:1/span 4;margin-top:8px}
+.dir h2{font:600 26px/1.2 "Space Grotesk";margin:0 0 6px;letter-spacing:-.3px}
+.dir .tag{color:var(--pageMuted);margin:0 0 22px}
+.dir .why{line-height:1.6;margin:0 0 22px;max-width:50ch}
+.chips{display:flex;gap:8px;margin:0 0 22px}
+.chips i{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);display:block}
+.facts{margin:0;padding:0;list-style:none;color:var(--pageMuted);line-height:1.55;font-size:14px}
+.facts li{padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.facts b{color:var(--pageInk);font-weight:600}
+.phones{display:flex;gap:36px;flex-wrap:wrap;justify-content:flex-start}
+@media(max-width:800px){.dir>div:first-child{display:block}.dir>div:first-child>.facts{margin-top:0}.phones{justify-content:center}}
+
+/* ---------- telefono ---------- */
+.phone{position:relative;width:390px;height:780px;border-radius:46px;border:10px solid #17181f;background:#000;overflow:hidden;flex:none;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.07)}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{position:absolute;inset:0;pointer-events:none}
+.ui button{pointer-events:auto;font-family:inherit;cursor:pointer}
+.ui *{user-select:none}
+.cap{position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:12px;color:var(--pageMuted)}
+.pwrap{position:relative;padding-bottom:34px}
+@media(max-width:440px){.pwrap{zoom:.86}}
+
+/* ============ 1. ORRERY D'OTTONE ============ */
+.t1{--ink:#0a1d27;--brass:#c9a24b;--brassHi:#f0d68a;--verd:#5fb7a4;--coral:#e0553d;--ivory:#efe6cf;color:var(--ivory);font-family:"Fraunces",serif}
+.t1 .coins{position:absolute;top:26px;left:20px;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border:1px solid var(--brass);border-radius:4px;background:rgba(10,29,39,.7);font:600 16px "Fraunces";font-variant-numeric:lining-nums}
+.t1 .coins::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1b8,#c9a24b 55%,#7a5a1c);box-shadow:inset 0 0 0 1.5px rgba(10,29,39,.5)}
+.t1 .pause{position:absolute;top:26px;right:20px;width:36px;height:36px;border:1px solid var(--brass);background:rgba(10,29,39,.7);color:var(--brassHi);border-radius:4px;font:600 13px "Fraunces"}
+.t1 .hud{position:absolute;top:92px;left:0;right:0;text-align:center}
+.t1 .score{font:500 64px/1 "Fraunces";letter-spacing:-1px;color:var(--ivory);font-variant-numeric:lining-nums;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.t1 .lvl{margin-top:6px;font:italic 400 16px "Fraunces";color:var(--brassHi)}
+.t1 .meter{width:150px;height:8px;margin:12px auto 0;border:1px solid var(--brass);border-radius:1px;padding:1px;background:rgba(10,29,39,.6)}
+.t1 .meter i{display:block;height:100%;width:62%;background:repeating-linear-gradient(90deg,var(--brass) 0 6px,transparent 6px 8px)}
+.t1 .menu{position:absolute;left:0;right:0;top:92px;text-align:center}
+.t1 .menu h1{margin:0;font:400 76px/1 "Fraunces";font-style:italic;letter-spacing:-2px;color:var(--ivory);text-shadow:0 0 30px rgba(201,162,75,.35)}
+.t1 .menu .sub{margin:14px auto 0;max-width:24ch;font:italic 400 17px/1.4 "Fraunces";color:var(--brassHi)}
+.t1 .menu .as{margin:22px auto 0;display:inline-flex;align-items:center;gap:10px;font:400 14px "Space Grotesk";color:#b9c7c5;padding:6px 14px;border-top:1px solid rgba(201,162,75,.5);border-bottom:1px solid rgba(201,162,75,.5)}
+.t1 .menu .as b{color:var(--ivory);font-weight:600}
+.t1 .btns{position:absolute;left:34px;right:34px;bottom:56px;display:grid;gap:12px}
+.t1 .btn{height:54px;border-radius:3px;border:1px solid var(--brass);background:rgba(10,29,39,.72);color:var(--ivory);font:500 19px "Fraunces";letter-spacing:.3px;position:relative}
+.t1 .btn.pri{background:linear-gradient(180deg,#e2c373,#b48b34);color:#2a1d05;border-color:#f0d68a;font-weight:600;box-shadow:0 6px 24px rgba(201,162,75,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+.t1 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t1 .btn small{font:400 12px "Space Grotesk";color:var(--verd);margin-left:6px}
+.t1 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,14,20,.1),rgba(5,14,20,0) 62%,rgba(5,14,20,.7))}
+
+/* ============ 2. SCIA D'AURORA ============ */
+.t2{--night:#07031a;--uv:#5b2bd6;--mag:#ff3d9a;--amb:#ffb26b;--ice:#c8f1ff;color:var(--ice);font-family:"Space Grotesk"}
+.t2 .coins{position:absolute;top:26px;left:20px;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 24px rgba(255,61,154,.2);font:600 15px "Unbounded";color:#fff}
+.t2 .coins::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffb26b 50%,#ff3d9a);box-shadow:0 0 14px rgba(255,178,107,.9)}
+.t2 .pause{position:absolute;top:26px;right:20px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#fff;font:700 12px "Unbounded"}
+.t2 .hud{position:absolute;top:84px;left:0;right:0;text-align:center}
+.t2 .score{font:700 58px/1 "Unbounded";color:#fff;letter-spacing:-2px;text-shadow:0 0 28px rgba(255,61,154,.8),0 0 60px rgba(91,43,214,.8)}
+.t2 .lvl{margin-top:10px;font:500 13px "Space Grotesk";color:var(--ice);opacity:.8}
+.t2 .meter{width:170px;height:4px;margin:12px auto 0;border-radius:4px;background:rgba(255,255,255,.12);overflow:visible}
+.t2 .meter i{display:block;height:100%;width:62%;border-radius:4px;background:linear-gradient(90deg,var(--uv),var(--mag),var(--amb));box-shadow:0 0 16px var(--mag)}
+.t2 .menu{position:absolute;left:0;right:0;top:96px;text-align:center}
+.t2 .menu h1{margin:0;font:900 62px/1 "Unbounded";letter-spacing:-3px;color:#fff;text-shadow:0 0 40px rgba(255,61,154,.7),0 0 80px rgba(91,43,214,.9)}
+.t2 .menu .sub{margin:16px auto 0;font:400 16px "Space Grotesk";color:var(--ice);opacity:.8}
+.t2 .menu .as{margin:20px auto 0;display:inline-flex;align-items:center;gap:8px;font:400 14px "Space Grotesk";color:var(--ice);opacity:.85}
+.t2 .menu .as b{font-weight:600;color:#fff}
+.t2 .btns{position:absolute;left:30px;right:30px;bottom:54px;display:grid;gap:12px}
+.t2 .btn{height:54px;border-radius:999px;border:0;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff;font:600 14px "Unbounded";letter-spacing:.5px;backdrop-filter:blur(10px)}
+.t2 .btn.pri{background:linear-gradient(100deg,#7a45ff,#ff3d9a 60%,#ffb26b);box-shadow:0 0 44px rgba(255,61,154,.55),inset 0 1px 0 rgba(255,255,255,.5);color:#fff}
+.t2 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t2 .btn small{font:500 11px "Space Grotesk";margin-left:6px;color:var(--amb)}
+.t2 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,3,26,0),rgba(7,3,26,0) 66%,rgba(7,3,26,.65))}
+
+/* ============ 3. STAMPA RISO ============ */
+.t3{--blue:#2437d6;--ink:#101a73;--org:#ff6a2b;--pink:#ff8fc7;--yel:#ffe14a;--paper:#f3efe6;color:var(--paper);font-family:"Space Grotesk"}
+.t3 .coins{position:absolute;top:26px;left:20px;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--paper);color:var(--ink);font:800 16px "Syne";box-shadow:3px 3px 0 var(--pink)}
+.t3 .coins::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--yel);box-shadow:inset -3px -3px 0 var(--org)}
+.t3 .pause{position:absolute;top:26px;right:20px;width:38px;height:38px;border-radius:50%;border:2px solid var(--paper);background:transparent;color:var(--paper);font:800 13px "Syne";box-shadow:3px 3px 0 var(--pink)}
+.t3 .hud{position:absolute;top:80px;left:0;right:0;text-align:center}
+.t3 .score{font:800 56px/1 "Syne";color:var(--paper);letter-spacing:-1px;text-shadow:3px 3px 0 var(--org)}
+.t3 .lvl{margin-top:14px;font:700 15px "Syne";color:var(--yel)}
+.t3 .meter{width:170px;height:10px;margin:10px auto 0;border-radius:10px;border:2px solid var(--paper);padding:1px}
+.t3 .meter i{display:block;height:100%;width:62%;border-radius:10px;background:var(--yel)}
+.t3 .menu{position:absolute;left:0;right:0;top:84px;text-align:center}
+.t3 .menu h1{margin:0;font:800 72px/.95 "Syne";letter-spacing:-2px;color:var(--paper);text-shadow:5px 5px 0 var(--org),-2px -2px 0 var(--pink)}
+.t3 .menu .sub{margin:22px auto 0;font:600 17px "Space Grotesk";color:var(--paper)}
+.t3 .menu .as{margin:18px auto 0;display:inline-flex;align-items:center;gap:8px;font:400 14px "Space Grotesk";padding:5px 14px;border-radius:999px;background:var(--ink)}
+.t3 .menu .as b{color:var(--yel);font-weight:700}
+.t3 .btns{position:absolute;left:30px;right:30px;bottom:54px;display:grid;gap:14px}
+.t3 .btn{height:56px;border-radius:14px;border:2px solid var(--paper);background:var(--blue);color:var(--paper);font:800 20px "Syne";box-shadow:5px 5px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.t3 .btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.t3 .btn.pri{background:var(--org);color:#1a0c05;border-color:var(--paper);box-shadow:5px 5px 0 var(--pink)}
+.t3 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.t3 .btn small{font:700 12px "Space Grotesk";margin-left:6px;color:var(--yel)}
+.t3 .shade{position:absolute;inset:0}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Orbit: tre direzioni grafiche</h1>
+    <p>Ogni direzione propone una schermata di gioco (animata) e il menu principale, con gli stessi contenuti del gioco attuale. Cambiano materiali, colori e carattere, non le regole. Scegline una, oppure dimmi quali elementi mescolare.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="dir">
+    <div>
+      <h2>Orrery d'ottone</h2>
+      <p class="tag">Uno strumento da osservatorio, non una GUI al neon.</p>
+      <p class="why">Il gioco è già un orrery: un Sole e anelli concentrici. Qui lo diventa del tutto. Gli anelli sono incisi come un quadrante con i gradi, un raggio verde-acqua segue il pianeta come un radar e il Sole è inciso come nelle antiche carte celesti.</p>
+      <div class="chips"><i style="background:#0a1d27"></i><i style="background:#c9a24b"></i><i style="background:#5fb7a4"></i><i style="background:#e0553d"></i><i style="background:#efe6cf"></i></div>
+      <ul class="facts">
+        <li><b>Effetto wow:</b> quadrante che ruota piano e raggio che segue il pianeta.</li>
+        <li><b>Carattere:</b> Fraunces corsivo per i titoli, numeri alti e calmi.</li>
+        <li><b>Pericolo:</b> i satelliti sono l'unico elemento corallo, quindi si leggono subito.</li>
+        <li><b>Costo:</b> medio. Linee e gradienti, nessun effetto pesante.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="pwrap"><div class="phone t1"><canvas data-s="1" data-m="game"></canvas><div class="ui">
+        <div class="coins">1,240</div><button class="pause">II</button>
+        <div class="hud"><div class="score">3,860</div><div class="lvl">Level 4, Zenith</div><div class="meter"><i></i></div></div>
+      </div></div><div class="cap">In partita</div></div>
+      <div class="pwrap"><div class="phone t1"><canvas data-s="1" data-m="menu"></canvas><div class="ui"><div class="shade"></div>
+        <div class="menu"><h1>Orbit</h1><p class="sub">Circle the Sun. Dodge the satellites.</p><div class="as"><span>Playing as</span> <b>Earth</b></div></div>
+        <div class="btns"><button class="btn pri">Play</button><div class="row2"><button class="btn">Shop</button><button class="btn">Missions<small>2</small></button></div></div>
+      </div></div><div class="cap">Menu</div></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="dir">
+    <div>
+      <h2>Scia d'aurora</h2>
+      <p class="tag">Il pianeta dipinge con la luce mentre gira.</p>
+      <p class="why">Qui il protagonista è il movimento. Ogni giro lascia una scia luminosa che sfuma da ghiaccio a magenta a violetto, e cambia forma quando passi da un anello all'altro. Il Sole è una fioritura calda, con luce che si somma sul fondo.</p>
+      <div class="chips"><i style="background:#07031a"></i><i style="background:#5b2bd6"></i><i style="background:#ff3d9a"></i><i style="background:#ffb26b"></i><i style="background:#c8f1ff"></i></div>
+      <ul class="facts">
+        <li><b>Effetto wow:</b> la scia dà un feedback visivo su velocità e cambio d'anello.</li>
+        <li><b>Carattere:</b> Unbounded per punteggio e titolo, largo e tondo come la luce.</li>
+        <li><b>Pericolo:</b> i satelliti hanno un anello pulsante bianco-rosa con aberrazione cromatica.</li>
+        <li><b>Costo:</b> alto. Serve miscelazione additiva e ombre sfocate: va con la scheda grafica "High".</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="pwrap"><div class="phone t2"><canvas data-s="2" data-m="game"></canvas><div class="ui">
+        <div class="coins">1,240</div><button class="pause">II</button>
+        <div class="hud"><div class="score">3,860</div><div class="lvl">Level 4, Zenith</div><div class="meter"><i></i></div></div>
+      </div></div><div class="cap">In partita</div></div>
+      <div class="pwrap"><div class="phone t2"><canvas data-s="2" data-m="menu"></canvas><div class="ui"><div class="shade"></div>
+        <div class="menu"><h1>ORBIT</h1><p class="sub">Circle the Sun. Dodge the satellites.</p><div class="as"><span>Playing as</span> <b>Earth</b></div></div>
+        <div class="btns"><button class="btn pri">Play</button><div class="row2"><button class="btn">Shop</button><button class="btn">Missions<small>2</small></button></div></div>
+      </div></div><div class="cap">Menu</div></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="dir">
+    <div>
+      <h2>Stampa riso</h2>
+      <p class="tag">Un poster stampato in due inchiostri, non un video.</p>
+      <p class="why">Forme piatte, mezzetinte e colori stampati un po' fuori registro: l'arancione del Sole sbava sul rosa, i punti sfumano verso i bordi. Cambia del tutto il tono rispetto agli altri giochi spaziali scuri, ed è la direzione più leggera da disegnare.</p>
+      <div class="chips"><i style="background:#2437d6"></i><i style="background:#ff6a2b"></i><i style="background:#ff8fc7"></i><i style="background:#ffe14a"></i><i style="background:#f3efe6"></i></div>
+      <ul class="facts">
+        <li><b>Effetto wow:</b> il disallineamento dei colori e le mezzetinte, riconoscibili a colpo d'occhio.</li>
+        <li><b>Carattere:</b> Syne extra bold, con ombra colorata invece di bagliori.</li>
+        <li><b>Pericolo:</b> i satelliti rosa lampeggiano. Lampeggiare vuol dire innocui, come già nel gioco.</li>
+        <li><b>Costo:</b> basso. Pochi disegni piatti, ottimo sui telefoni economici e come PWA.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="pwrap"><div class="phone t3"><canvas data-s="3" data-m="game"></canvas><div class="ui">
+        <div class="coins">1,240</div><button class="pause">II</button>
+        <div class="hud"><div class="score">3,860</div><div class="lvl">Level 4, Zenith</div><div class="meter"><i></i></div></div>
+      </div></div><div class="cap">In partita</div></div>
+      <div class="pwrap"><div class="phone t3"><canvas data-s="3" data-m="menu"></canvas><div class="ui"><div class="shade"></div>
+        <div class="menu"><h1>Orbit</h1><p class="sub">Circle the Sun. Dodge the satellites.</p><div class="as"><span>Playing as</span> <b>Earth</b></div></div>
+        <div class="btns"><button class="btn pri">Play</button><div class="row2"><button class="btn">Shop</button><button class="btn">Missions<small>2</small></button></div></div>
+      </div></div><div class="cap">Menu</div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+const W = 370, H = 760, DPR = 2, TAU = Math.PI * 2;
+const RR = [62, 108, 154];
+const sstep = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function rng(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+// --- simulazione condivisa: pianeta, stelle, satelliti ---
+function sim(t, cy){
+  const u = t % 14;
+  const r = RR[1] + (RR[2] - RR[1]) * (sstep((u - 5) / 1.4) - sstep((u - 10) / 1.4));
+  const angAt = tt => -1.2 + tt * 0.85;
+  const at = tt => { const uu = tt % 14; const rr = RR[1] + (RR[2]-RR[1]) * (sstep((uu-5)/1.4) - sstep((uu-10)/1.4)); const a = angAt(tt); return {x: W/2 + rr*Math.cos(a), y: cy + rr*Math.sin(a), r: rr, a}; };
+  const p = at(t);
+  return { p, at };
+}
+const STARS = [[1,0.4],[2,2.2],[0,4.0],[2,5.3],[1,3.3],[0,1.6]];
+const SATS = [{ring:2,a:2.6,w:-0.5,type:0},{ring:0,a:0.2,w:0.9,type:1},{ring:1,a:4.4,w:0.32,type:2}];
+function starPos(i, cy, t){ const [ring, a] = STARS[i]; return { x: W/2 + RR[ring]*Math.cos(a), y: cy + RR[ring]*Math.sin(a) }; }
+function satPos(s, cy, t){ const a = s.a + s.w * t; return { x: W/2 + RR[s.ring]*Math.cos(a), y: cy + RR[s.ring]*Math.sin(a), a }; }
+function cyFor(mode){ return mode === 'menu' ? 430 : 440; }
+const kFor = mode => mode === 'menu' ? .78 : 1;
+function pushScale(c,cx,cy,mode){ const k=kFor(mode); c.save(); c.translate(cx,cy); c.scale(k,k); c.translate(-cx,-cy); }
+
+// ---------- 1. ORRERY D'OTTONE ----------
+const dust1 = (() => { const r = rng(7); return Array.from({length: 110}, () => [r()*W, r()*H, r()*1.1+.2, r()*TAU]); })();
+function draw1(c, t, mode){
+  const cx = W/2, cy = cyFor(mode);
+  let g = c.createRadialGradient(cx, cy, 20, cx, cy, 520);
+  g.addColorStop(0, '#133644'); g.addColorStop(.55, '#0a1d27'); g.addColorStop(1, '#040d13');
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  for (const [x,y,s,ph] of dust1){ c.globalAlpha = .35 + .35*Math.sin(t*1.2+ph); c.fillStyle = '#d9e6df'; c.beginPath(); c.arc(x,y,s,0,TAU); c.fill(); }
+  c.globalAlpha = 1;
+  pushScale(c,cx,cy,mode);
+  const S = sim(t, cy), p = S.p;
+  // radar: spicchio dietro al pianeta
+  if (c.createConicGradient){
+    const f = .16;
+    const cg = c.createConicGradient(p.a - f*TAU, cx, cy);
+    cg.addColorStop(0, 'rgba(95,183,164,0)'); cg.addColorStop(f, 'rgba(95,183,164,.30)'); cg.addColorStop(f+.002, 'rgba(95,183,164,0)'); cg.addColorStop(1, 'rgba(95,183,164,0)');
+    c.fillStyle = cg; c.beginPath(); c.arc(cx, cy, 178, 0, TAU); c.fill();
+  }
+  // quadrante
+  c.save(); c.translate(cx, cy); c.rotate(-t*0.025);
+  c.strokeStyle = '#c9a24b';
+  c.lineWidth = 1.4; c.beginPath(); c.arc(0,0,178,0,TAU); c.stroke();
+  c.lineWidth = 1; c.beginPath(); c.arc(0,0,170,0,TAU); c.stroke();
+  for (let i = 0; i < 180; i++){
+    const a = i/180*TAU, big = i % 15 === 0, mid = i % 5 === 0;
+    const r0 = big ? 160 : mid ? 164 : 167;
+    c.globalAlpha = big ? .95 : mid ? .7 : .45; c.lineWidth = big ? 1.6 : 1;
+    c.beginPath(); c.moveTo(Math.cos(a)*r0, Math.sin(a)*r0); c.lineTo(Math.cos(a)*170, Math.sin(a)*170); c.stroke();
+  }
+  c.restore(); c.globalAlpha = 1;
+  // anelli
+  RR.forEach((r,i) => {
+    c.strokeStyle = 'rgba(201,162,75,.65)'; c.lineWidth = 1.2; c.beginPath(); c.arc(cx,cy,r,0,TAU); c.stroke();
+    c.strokeStyle = 'rgba(201,162,75,.22)'; c.lineWidth = 1; c.setLineDash([2,5]); c.beginPath(); c.arc(cx,cy,r-5,0,TAU); c.stroke(); c.setLineDash([]);
+  });
+  // croce di riferimento
+  c.strokeStyle = 'rgba(201,162,75,.18)'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(cx-178,cy); c.lineTo(cx+178,cy); c.moveTo(cx,cy-178); c.lineTo(cx,cy+178); c.stroke();
+  // Sole inciso
+  const sr = 25;
+  const glow = c.createRadialGradient(cx,cy,sr*.6,cx,cy,sr*3.4); glow.addColorStop(0,'rgba(240,190,90,.5)'); glow.addColorStop(1,'rgba(240,190,90,0)');
+  c.fillStyle = glow; c.beginPath(); c.arc(cx,cy,sr*3.4,0,TAU); c.fill();
+  c.save(); c.translate(cx,cy); c.rotate(t*0.08);
+  for (let i = 0; i < 16; i++){
+    c.save(); c.rotate(i/16*TAU);
+    c.fillStyle = i%2 ? 'rgba(240,214,138,.9)' : 'rgba(201,162,75,.95)';
+    if (i%2 === 0){ c.beginPath(); c.moveTo(-5, sr-2); c.lineTo(0, sr+30); c.lineTo(5, sr-2); c.closePath(); c.fill(); }
+    else { c.strokeStyle = 'rgba(240,214,138,.9)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, sr);
+      for (let k = 1; k <= 14; k++){ c.lineTo(Math.sin(k*1.1+t*3)*2.6, sr + k*1.3); } c.stroke(); }
+    c.restore();
+  }
+  c.restore();
+  const sg = c.createRadialGradient(cx-8,cy-8,3,cx,cy,sr); sg.addColorStop(0,'#fff0b8'); sg.addColorStop(.55,'#e8a43a'); sg.addColorStop(1,'#a8661a');
+  c.fillStyle = sg; c.beginPath(); c.arc(cx,cy,sr,0,TAU); c.fill();
+  c.strokeStyle = 'rgba(70,40,5,.55)'; c.lineWidth = 1;
+  for (const rr of [sr-5, sr-10]){ c.beginPath(); c.arc(cx,cy,rr,0,TAU); c.stroke(); }
+  c.strokeStyle = '#f0d68a'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx,cy,sr,0,TAU); c.stroke();
+  // stelle a bussola
+  STARS.forEach((_,i) => {
+    const q = starPos(i, cy, t), pulse = 1 + .12*Math.sin(t*2.4+i);
+    const col = i%2 ? '#5fb7a4' : '#f0d68a';
+    c.save(); c.translate(q.x,q.y); c.rotate(Math.sin(t*.5+i)*.12); c.scale(pulse,pulse);
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10;
+    c.beginPath();
+    for (let k = 0; k < 8; k++){ const a = k/8*TAU - Math.PI/2, rr = k%2 ? 3.4 : (k%4===0 ? 12 : 8); c.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+    c.closePath(); c.fill(); c.shadowBlur = 0;
+    c.fillStyle = '#0a1d27'; c.beginPath(); c.arc(0,0,1.6,0,TAU); c.fill();
+    c.restore();
+  });
+  // satelliti: losanga con staffe
+  SATS.forEach((s,i) => {
+    const q = satPos(s, cy, t);
+    c.save(); c.translate(q.x,q.y); c.rotate(q.a + Math.PI/2);
+    c.strokeStyle = '#e0553d'; c.fillStyle = 'rgba(224,85,61,.22)'; c.lineWidth = 1.6;
+    c.shadowColor = '#e0553d'; c.shadowBlur = 8;
+    c.beginPath(); c.moveTo(0,-9); c.lineTo(6.5,0); c.lineTo(0,9); c.lineTo(-6.5,0); c.closePath(); c.fill(); c.stroke();
+    c.shadowBlur = 0; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-15,-4); c.lineTo(-15,4); c.moveTo(15,-4); c.lineTo(15,4); c.moveTo(-15,0); c.lineTo(-8,0); c.moveTo(15,0); c.lineTo(8,0); c.stroke();
+    if (s.type === 2){ c.strokeStyle='rgba(224,85,61,.55)'; c.setLineDash([2,3]); c.beginPath(); c.arc(0,0,19+2*Math.sin(t*4),0,TAU); c.stroke(); c.setLineDash([]); }
+    c.restore();
+  });
+  // pianeta
+  const pr = 13;
+  c.save(); c.shadowColor = 'rgba(95,183,164,.7)'; c.shadowBlur = 20;
+  c.fillStyle = '#5fb7a4'; c.beginPath(); c.arc(p.x,p.y,pr,0,TAU); c.fill(); c.restore();
+  const pg = c.createRadialGradient(p.x-4,p.y-5,1,p.x,p.y,pr);
+  pg.addColorStop(0,'#c9f5e8'); pg.addColorStop(.45,'#3f9fa0'); pg.addColorStop(1,'#08323c');
+  c.fillStyle = pg; c.beginPath(); c.arc(p.x,p.y,pr,0,TAU); c.fill();
+  c.fillStyle = 'rgba(8,50,60,.55)'; c.beginPath(); c.ellipse(p.x+3,p.y+2,5,3,.6,0,TAU); c.fill();
+  c.strokeStyle = '#f0d68a'; c.lineWidth = 1.4; c.beginPath(); c.arc(p.x,p.y,pr+3.5,0,TAU); c.stroke();
+  c.restore();
+}
+
+// ---------- 2. SCIA D'AURORA ----------
+function mix(a,b,k){ return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k]; }
+const ICE=[200,241,255], MAG=[255,61,154], UV=[91,43,214];
+function trailCol(k){ return k < .45 ? mix(ICE,MAG,k/.45) : mix(MAG,UV,(k-.45)/.55); }
+const dust2 = (() => { const r = rng(11); return Array.from({length: 90}, () => [r()*W, r()*H, r()*1.2+.2, r()*TAU]); })();
+function draw2(c, t, mode){
+  const cx = W/2, cy = cyFor(mode);
+  let g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1d0c55'); g.addColorStop(.5,'#0c0530'); g.addColorStop(1,'#050214');
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  c.globalCompositeOperation = 'lighter';
+  const blobs = [[.25,.2,260,[91,43,214],.35,.07],[.8,.75,280,[255,61,154],.22,.05],[.15,.8,220,[91,43,214],.25,.06],[.85,.15,200,[255,178,107],.12,.04]];
+  blobs.forEach(([bx,by,br,col,al,sp],i) => {
+    const x = bx*W + Math.sin(t*sp*3+i)*28, y = by*H + Math.cos(t*sp*2.5+i*2)*34;
+    const rg = c.createRadialGradient(x,y,0,x,y,br); rg.addColorStop(0,`rgba(${col},${al})`); rg.addColorStop(1,`rgba(${col},0)`);
+    c.fillStyle = rg; c.fillRect(0,0,W,H);
+  });
+  for (const [x,y,s,ph] of dust2){ c.globalAlpha = .25 + .5*Math.abs(Math.sin(t*.9+ph)); c.fillStyle = '#e6dcff'; c.beginPath(); c.arc(x,y,s,0,TAU); c.fill(); }
+  c.globalAlpha = 1;
+  pushScale(c,cx,cy,mode);
+  // anelli leggeri
+  RR.forEach(r => { c.strokeStyle = 'rgba(200,180,255,.13)'; c.lineWidth = 1; c.beginPath(); c.arc(cx,cy,r,0,TAU); c.stroke(); });
+  // Sole: fioritura
+  [[130,'rgba(255,61,154,.30)'],[84,'rgba(255,140,110,.45)'],[48,'rgba(255,200,130,.7)']].forEach(([rad,col]) => {
+    const rg = c.createRadialGradient(cx,cy,0,cx,cy,rad*(1+.04*Math.sin(t*1.7))); rg.addColorStop(0,col); rg.addColorStop(1,'rgba(255,61,154,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(cx,cy,rad*1.1,0,TAU); c.fill();
+  });
+  c.save(); c.translate(cx,cy); c.rotate(t*.05);
+  for (let i = 0; i < 4; i++){
+    c.rotate(Math.PI/4);
+    const lg = c.createLinearGradient(-90,0,90,0); lg.addColorStop(0,'rgba(255,200,160,0)'); lg.addColorStop(.5,'rgba(255,230,200,.5)'); lg.addColorStop(1,'rgba(255,200,160,0)');
+    c.fillStyle = lg; c.fillRect(-90,-.7,180,1.4);
+  }
+  c.restore();
+  const core = c.createRadialGradient(cx,cy,0,cx,cy,24); core.addColorStop(0,'#fff'); core.addColorStop(.5,'#ffe2b0'); core.addColorStop(1,'rgba(255,150,100,0)');
+  c.fillStyle = core; c.beginPath(); c.arc(cx,cy,24,0,TAU); c.fill();
+  // scia
+  const S = sim(t, cy), p = S.p, N = 90;
+  c.lineCap = 'round';
+  for (let pass = 0; pass < 2; pass++){
+    for (let k = 0; k < N; k++){
+      const q0 = S.at(t - k*0.02), q1 = S.at(t - (k+1)*0.02);
+      const kk = k/N, col = trailCol(kk), w = (pass ? 3 : 11) * (1 - kk) + .6;
+      c.strokeStyle = `rgba(${col[0]|0},${col[1]|0},${col[2]|0},${(pass ? .95 : .22) * Math.pow(1-kk,1.15)})`;
+      c.lineWidth = w; c.beginPath(); c.moveTo(q0.x,q0.y); c.lineTo(q1.x,q1.y); c.stroke();
+    }
+  }
+  // stelle: lens flare
+  STARS.forEach((_,i) => {
+    const q = starPos(i, cy, t), pulse = .75 + .25*Math.sin(t*2.6+i*1.7);
+    const rg = c.createRadialGradient(q.x,q.y,0,q.x,q.y,22*pulse); rg.addColorStop(0,'rgba(255,225,170,.95)'); rg.addColorStop(.25,'rgba(255,178,107,.45)'); rg.addColorStop(1,'rgba(255,178,107,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(q.x,q.y,22*pulse,0,TAU); c.fill();
+    c.strokeStyle = 'rgba(255,240,215,.85)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(q.x-13*pulse,q.y); c.lineTo(q.x+13*pulse,q.y); c.moveTo(q.x,q.y-13*pulse); c.lineTo(q.x,q.y+13*pulse); c.stroke();
+  });
+  // satelliti: anello pulsante + aberrazione
+  SATS.forEach((s,i) => {
+    const q = satPos(s, cy, t), pulse = (t*1.4 + i*.3) % 1;
+    c.strokeStyle = `rgba(255,120,180,${.7*(1-pulse)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x,q.y,6+pulse*18,0,TAU); c.stroke();
+    [[-1.6,'rgba(255,40,120,.9)'],[1.6,'rgba(60,220,255,.9)']].forEach(([dx,col]) => { c.fillStyle = col; c.beginPath(); c.arc(q.x+dx,q.y,5,0,TAU); c.fill(); });
+    c.fillStyle = '#fff'; c.shadowColor = '#ff3d9a'; c.shadowBlur = 14; c.beginPath(); c.arc(q.x,q.y,4,0,TAU); c.fill(); c.shadowBlur = 0;
+  });
+  // pianeta
+  const hl = c.createRadialGradient(p.x,p.y,0,p.x,p.y,34); hl.addColorStop(0,'rgba(200,241,255,.75)'); hl.addColorStop(1,'rgba(200,241,255,0)');
+  c.fillStyle = hl; c.beginPath(); c.arc(p.x,p.y,34,0,TAU); c.fill();
+  c.globalCompositeOperation = 'source-over';
+  const pg = c.createRadialGradient(p.x-4,p.y-5,1,p.x,p.y,13); pg.addColorStop(0,'#ffffff'); pg.addColorStop(.5,'#9fdcff'); pg.addColorStop(1,'#4a5cd6');
+  c.fillStyle = pg; c.beginPath(); c.arc(p.x,p.y,12,0,TAU); c.fill();
+  c.restore();
+}
+
+// ---------- 3. STAMPA RISO ----------
+let halftone = null, grain = null;
+function buildRiso(){
+  halftone = document.createElement('canvas'); halftone.width = W*DPR; halftone.height = H*DPR;
+  const h = halftone.getContext('2d'); h.scale(DPR,DPR);
+  const sp = 10;
+  for (let y = 0; y < H + sp; y += sp){
+    for (let x = 0; x < W + sp; x += sp){
+      const ox = (Math.round(y/sp)%2) * sp/2, X = x + ox;
+      const d = Math.hypot(X - W/2, y - 440) / 430, r = Math.max(0, Math.min(1, d)) * 3.7;
+      if (r < .5) continue;
+      h.fillStyle = 'rgba(14,22,120,.55)'; h.beginPath(); h.arc(X,y,r,0,TAU); h.fill();
+    }
+  }
+  grain = document.createElement('canvas'); grain.width = 160; grain.height = 160;
+  const g = grain.getContext('2d'), im = g.createImageData(160,160), r = rng(3);
+  for (let i = 0; i < im.data.length; i += 4){ const v = r() > .5 ? 255 : 0; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3] = r()*26; }
+  g.putImageData(im,0,0);
+}
+function star8(c, x, y, r, col, rot){
+  c.save(); c.translate(x,y); c.rotate(rot); c.fillStyle = col;
+  c.beginPath(); for (let k = 0; k < 8; k++){ const a = k/8*TAU, rr = k%2 ? r*.42 : r; c.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); } c.closePath(); c.fill(); c.restore();
+}
+function draw3(c, t, mode){
+  if (!halftone) buildRiso();
+  const cx = W/2, cy = cyFor(mode);
+  c.fillStyle = '#2437d6'; c.fillRect(0,0,W,H);
+  c.drawImage(halftone, 0, 0, W, H);
+  pushScale(c,cx,cy,mode);
+  // anelli puntinati
+  c.lineCap = 'round'; c.strokeStyle = '#f3efe6'; c.lineWidth = 3;
+  RR.forEach((r,i) => { c.setLineDash([.1, 9]); c.lineDashOffset = -t*(i%2?-6:6); c.beginPath(); c.arc(cx,cy,r,0,TAU); c.stroke(); });
+  c.setLineDash([]);
+  // Sole: due inchiostri fuori registro
+  const sr = 34;
+  c.fillStyle = '#ff8fc7'; c.beginPath(); c.arc(cx+5,cy+4,sr,0,TAU); c.fill();
+  c.fillStyle = '#ff6a2b'; c.beginPath(); c.arc(cx-2,cy-2,sr,0,TAU); c.fill();
+  c.save(); c.beginPath(); c.arc(cx-2,cy-2,sr,0,TAU); c.clip(); c.globalCompositeOperation = 'multiply';
+  c.fillStyle = '#ff8fc7'; c.beginPath(); c.arc(cx+5,cy+4,sr,0,TAU); c.fill(); c.restore();
+  for (let k = 1; k <= 4; k++){
+    const rr = sr + 8 + k*10, n = 10 + k*5, dr = 4.2 - k*.8;
+    c.fillStyle = k%2 ? '#ff6a2b' : '#ffe14a';
+    for (let i = 0; i < n; i++){ const a = i/n*TAU + t*(.12/k) + k; c.beginPath(); c.arc(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr, Math.max(.7,dr), 0, TAU); c.fill(); }
+  }
+  // stelle piatte
+  STARS.forEach((_,i) => { const q = starPos(i, cy, t); const pulse = 1 + .14*Math.sin(t*3+i);
+    star8(c, q.x+2.5, q.y+2.5, 13*pulse, '#ff8fc7', t*.4+i);
+    star8(c, q.x, q.y, 13*pulse, '#ffe14a', t*.4+i); });
+  // satelliti: quadrati/triangoli che lampeggiano
+  SATS.forEach((s,i) => {
+    const q = satPos(s, cy, t), on = Math.sin(t*5 + i*2) > -.3;
+    c.save(); c.translate(q.x,q.y); c.rotate(t*.6*(i%2?-1:1));
+    c.globalAlpha = on ? 1 : .35;
+    c.fillStyle = '#ff8fc7'; c.strokeStyle = '#f3efe6'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    if (s.type === 1){ c.moveTo(0,-11); c.lineTo(10,8); c.lineTo(-10,8); c.closePath(); }
+    else { c.rect(-8,-8,16,16); }
+    c.fill(); c.stroke();
+    c.fillStyle = '#101a73'; c.beginPath(); c.arc(0,0,2.6,0,TAU); c.fill();
+    c.restore();
+  });
+  c.globalAlpha = 1;
+  // pianeta + scia a puntini
+  const S = sim(t, cy), p = S.p;
+  for (let k = 12; k >= 1; k--){ const q = S.at(t - k*0.07); c.fillStyle = '#f3efe6'; c.globalAlpha = 1 - k/13; c.beginPath(); c.arc(q.x,q.y, 4.2 - k*.28 + .6, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+  const pr = 14;
+  c.fillStyle = '#ff8fc7'; c.beginPath(); c.arc(p.x+3.5,p.y+3,pr,0,TAU); c.fill();
+  c.fillStyle = '#f3efe6'; c.beginPath(); c.arc(p.x,p.y,pr,0,TAU); c.fill();
+  c.save(); c.beginPath(); c.arc(p.x,p.y,pr,0,TAU); c.clip();
+  c.fillStyle = '#ff6a2b'; c.beginPath(); c.arc(p.x+pr*.55,p.y+pr*.35,pr*1.05,0,TAU); c.arc(p.x+pr*.15,p.y,pr*1.0,0,TAU,true); c.fill('evenodd'); c.restore();
+  c.strokeStyle = '#101a73'; c.lineWidth = 2; c.beginPath(); c.arc(p.x,p.y,pr,0,TAU); c.stroke();
+  c.restore();
+  // grana
+  c.globalAlpha = .8; c.fillStyle = c.createPattern(grain,'repeat'); c.fillRect(0,0,W,H); c.globalAlpha = 1;
+}
+
+const DRAW = {1: draw1, 2: draw2, 3: draw3};
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.querySelectorAll('canvas[data-s]').forEach((cv, idx) => {
+  cv.width = W*DPR; cv.height = H*DPR;
+  const c = cv.getContext('2d'); c.scale(DPR,DPR);
+  const fn = DRAW[cv.dataset.s], mode = cv.dataset.m;
+  const off = idx * 1.7; // fasi diverse per ogni telefono
+  let vis = false;
+  new IntersectionObserver(es => { vis = es[0].isIntersecting; }, {threshold:.05}).observe(cv);
+  if (reduce){ fn(c, 3.2 + off, mode); return; }
+  const loop = ts => { if (vis){ c.save(); fn(c, ts/1000 + off + 2, mode); c.restore(); } requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+});
+// font prima del primo frame non necessario: i canvas non usano testo
+})();
+</script>
+</body>
+</html>
