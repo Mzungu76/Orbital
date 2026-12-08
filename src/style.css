@@ -221,3 +221,13 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .mfloat{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 .mfp{position:absolute;left:0;top:0;object-fit:contain;opacity:.9;filter:drop-shadow(0 0 22px rgba(120,180,255,.35));will-change:transform;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #missions>.shop{position:relative;z-index:1}
+
+.goal{margin:10px auto 0;max-width:300px;text-align:center}
+.goal .gt{font:600 12px "Space Grotesk",sans-serif;letter-spacing:.6px;color:#c7cdea}
+.goal .gb{height:6px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}
+.goal .gb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),#a98bff);transition:width .5s}
+.goal.ready .gt{color:var(--gold)}.goal.ready .gb i{background:linear-gradient(90deg,#ffd25e,#ff9de2)}
+.btn.gold{background:linear-gradient(135deg,#ffe38a,#ffb347);color:#2a1800;box-shadow:0 0 24px rgba(255,200,80,.4);margin-top:12px}
+.btn.gold:disabled{opacity:.7;cursor:default}
+#vsStakes button:disabled{opacity:.35;cursor:not-allowed}
+.vsCard .admIn{box-sizing:border-box;width:100%}

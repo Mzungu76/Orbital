@@ -222,5 +222,14 @@ const de: Record<string, string> = {
   "Orbital Jam": "Orbitaler Stau",
   "Armada": "Armada",
   "Total Chaos": "Totales Chaos",
+  "Next: {name} · {n} to go": "Nächstes: {name} · noch {n}",
+  "Next: {name} · ready to buy!": "Nächstes: {name} · jetzt kaufbar!",
+  "DOUBLE COINS +{n}": "MÜNZEN VERDOPPELN +{n}",
+  "Doubled!": "Verdoppelt!",
+  "STAKE": "EINSATZ",
+  "Nebula": "Nebel",
+  "Deep violet stardust.": "Tiefvioletter Sternenstaub.",
+  "Glacier": "Gletscher",
+  "Frozen starlight.": "Gefrorenes Sternenlicht.",
 };
 export default de;

@@ -36,6 +36,7 @@
     </ul>
     <div class="row"><button class="btn" id="startBtn" data-i18n>PLAY</button><button class="btn alt" id="versusBtn" data-i18n>VERSUS MODE</button><button class="btn alt" id="shopBtn" data-i18n>SHOP</button><button class="btn alt" id="missionsBtn"><span data-i18n>MISSIONS</span><span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn" data-i18n>GUIDE</button><button class="btn alt" id="langBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:7px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Language<span class="langCur" id="langCur"></span></button><button class="btn alt" id="adminBtn">ADMIN</button></div>
     <div class="gfx"><span data-i18n>Graphics</span><div class="seg"><button data-q="auto" data-i18n>Auto</button><button data-q="superlow" data-i18n>Super Low</button><button data-q="low" data-i18n>Low</button><button data-q="medium" data-i18n>Medium</button><button data-q="high" data-i18n>High</button></div></div><div class="gnote"></div>
+    <div class="goal" id="nextGoal"></div>
     <div class="hint" id="recordLine">Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause</div>
   </div>
 </div>
@@ -92,6 +93,8 @@
     <input class="admIn" id="vsNick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" data-i18n-ph>
     <div class="admErr" id="vsErr">&nbsp;</div>
     <div class="vsFace gone" id="vsFace"><div><b id="vsMe"></b><small data-i18n>You</small></div><i>VS</i><div><b id="vsOpp"></b><small data-i18n>Opponent</small></div></div>
+    <label class="vsLbl" data-i18n>STAKE</label>
+    <div class="seg" id="vsStakes"></div>
     <p class="sub" id="vsStatus"></p>
     <div class="row"><button class="btn" id="vsPlay" data-i18n>PLAY</button><button class="btn alt" id="vsBack" data-i18n>BACK</button></div>
   </div>
@@ -115,6 +118,8 @@
     <p class="big" id="final">0</p>
     <p class="sub" id="overMsg">&nbsp;</p>
     <div class="stats"><div><b id="overLvl">1</b><span data-i18n>level</span></div><div><b id="overCoins">0</b><span data-i18n>coins earned</span></div></div>
+    <div class="goal" id="overGoal"></div>
+    <div class="row"><button class="btn gold gone" id="doubleBtn"></button></div>
     <div class="row"><button class="btn" id="againBtn" data-i18n>TRY AGAIN</button><button class="btn alt" id="menuBtn" data-i18n>MENU</button></div>
     <div class="hint" data-i18n>or press Enter</div>
   </div>

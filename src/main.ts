@@ -709,11 +709,27 @@ try{ const s = JSON.parse(localStorage.getItem('orbita-save') || 'null'); if(s) 
 function persist(){ try{ localStorage.setItem('orbita-save', JSON.stringify(save)); }catch(e){} }
 
 function refreshCoins(){ $('coins').textContent = save.coins; }
+function nextGoal(){ // l'oggetto piu' economico ancora da comprare (pianeti e scie)
+  const all = PLANETS.filter(p => !save.owned.includes(p.id)).concat(TRAILS.filter(t => !(save.trails||[]).includes(t.id)));
+  return all.sort((a, b) => a.price - b.price)[0] || null;
+}
+function refreshGoal(){
+  const g = nextGoal();
+  ['nextGoal', 'overGoal'].forEach(id => {
+    const el = $(id); if(!el) return;
+    if(!g){ el.classList.add('gone'); return; }
+    el.classList.remove('gone');
+    const left = Math.max(0, g.price - save.coins), pct = Math.min(100, Math.round(save.coins / g.price * 100));
+    const txt = left ? tr('Next: {name} · {n} to go', {name: tr(g.name), n: left}) : tr('Next: {name} · ready to buy!', {name: tr(g.name)});
+    el.innerHTML = `<div class="gt">${txt}</div><div class="gb"><i style="width:${pct}%"></i></div>`;
+    el.classList.toggle('ready', !left);
+  });
+}
 function refreshMenu(){
   const p = byId(save.sel) || PLANETS[0];
   $('chosenImg').src = icons[p.id]; $('chosenName').textContent = tr(p.name);
   $('recordLine').textContent = save.best ? tr('Best {score} points · level {lvl}', {score: save.best, lvl: save.bestLvl}) : tr('Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause');
-  refreshCoins();
+  refreshCoins(); refreshGoal();
 }
 function renderShop(){
   const g = $('grid'); g.innerHTML = '';
@@ -739,6 +755,8 @@ const TRAILS = [
   {id:'emerald', name:'Emerald',  price:800,  col:[80,255,160]},
   {id:'inferno', name:'Inferno',  price:1200, col:[255,90,40]},
   {id:'rainbow', name:'Rainbow',  price:2500, rainbow:true},
+  {id:'nebula',  name:'Nebula',   price:4500, col:[170,110,255]},
+  {id:'glacier', name:'Glacier',  price:8000, col:[150,235,255]},
 ];
 function hsl2rgb(h){ const f = n => { const k = (n + h/30) % 12; return Math.round(255*(.62 - .38*Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
 function trailCol(id, t){ const T = TRAILS.find(x => x.id===id); if(!T || id==='default') return null; return T.rainbow ? hsl2rgb((t*90) % 360) : T.col; }
@@ -779,7 +797,7 @@ function renderCoinShop(){
   save.trails = save.trails || ['default'];
   const tb = $('trailBox'); tb.innerHTML = '';
   TRAILS.forEach(u => { const owned = save.trails.includes(u.id), on = save.trail === u.id;
-    const d = upCard('trail:' + u.id, tr(u.name), tr(({default:'Matches your planet.', gold:'Shines like treasure.', rose:'Soft pink glow.', emerald:'Bright green energy.', inferno:'Burns like a meteor.', rainbow:'Every colour, always moving.'})[u.id]), '');
+    const d = upCard('trail:' + u.id, tr(u.name), tr(({default:'Matches your planet.', gold:'Shines like treasure.', rose:'Soft pink glow.', emerald:'Bright green energy.', inferno:'Burns like a meteor.', rainbow:'Every colour, always moving.', nebula:'Deep violet stardust.', glacier:'Frozen starlight.'})[u.id]), '');
     let b;
     if(on){ b = document.createElement('button'); b.className = 'on'; b.textContent = tr('IN USE'); }
     else if(owned){ b = document.createElement('button'); b.className = 'soon'; b.textContent = tr('USE'); b.onclick = () => { save.trail = u.id; persist(); beep(520,.08,'triangle',.06); renderShop(); }; }
@@ -1861,7 +1879,18 @@ refreshMBadge();
 // ---------- Versus Mode ----------
 // Sfida da 2 minuti contro un avversario. Oggi l'avversario e' un bot (src/versus/bot.ts);
 // un giocatore online dovra' solo esporre la stessa forma (interfaccia Opponent).
-const VS_STAKE = 75, VS_TIME = 120;
+const VS_STAKES = [75, 300, 1000], VS_TIME = 120;
+let VS_STAKE = 75;
+function vsRenderStakes(){
+  if(!VS_STAKES.includes(save.vsStake) || save.vsStake > save.coins) save.vsStake = 75;
+  VS_STAKE = save.vsStake;
+  const box = $('vsStakes'); box.innerHTML = '';
+  VS_STAKES.forEach(v => { const b = document.createElement('button'); b.textContent = v; b.className = v === VS_STAKE ? 'on' : ''; b.disabled = v > save.coins && v !== 75;
+    b.onclick = () => { save.vsStake = v; persist(); vsRenderStakes(); vsStatusLine(); }; box.appendChild(b); });
+}
+function vsStatusLine(){
+  $('vsStatus').textContent = tr('Win +{n} coins · Lose -{n} coins', {n: VS_STAKE}) + ((save.vsW||save.vsL) ? tr(' · Record {w}W-{l}L', {w: save.vsW||0, l: save.vsL||0}) : '');
+}
 const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith92','Pulsar','AstroGatto','CometDan','VegaPrime','Nebula','MarteSolo','Quasar','Iride','Aurora_K'];
 const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
 const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
@@ -1889,7 +1918,7 @@ function vsLobby(){
   VS.token++; vsDropOpp();
   $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
   $('vsFace').classList.add('gone'); $('vsPlay').disabled = false;
-  $('vsStatus').textContent = tr('Win +{n} coins · Lose -{n} coins', {n: VS_STAKE}) + ((save.vsW||save.vsL) ? tr(' · Record {w}W-{l}L', {w: save.vsW||0, l: save.vsL||0}) : '');
+  vsRenderStakes(); vsStatusLine();
   state = 'shop'; show('versus');
 }
 function vsFind(){
@@ -1991,6 +2020,12 @@ $('langBtn').onclick = () => { audio(); renderLang(); state='shop'; show('langua
 $('langBack').onclick = toMenu;
 $('versusBtn').onclick = () => { audio(); vsLobby(); };
 $('vsPlay').onclick = vsFind;
+// Raddoppia le monete della partita (una volta). Qui in futuro si puo' agganciare un video con premio.
+$('doubleBtn').onclick = () => {
+  const b = $('doubleBtn'); if(b.disabled) return; b.disabled = true;
+  save.coins += b._n; $('overCoins').textContent = b._n * 2; b.textContent = tr('Doubled!');
+  persist(); refreshCoins(); refreshGoal(); beep(660,.1,'triangle',.07,440); setTimeout(()=>beep(990,.14,'triangle',.06,300),90);
+};
 $('vsBack').onclick = () => { VS.token++; toMenu(); };
 $('vsAgain').onclick = vsFind;
 $('vsMenu').onclick = toMenu;
@@ -2124,7 +2159,9 @@ function die(){
   persist();
   $('final').textContent = score;
   $('overMsg').textContent = rec && score>0 ? tr('New best!') : tr('Best: {n}', {n: save.best});
-  $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins;
+  $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins; refreshGoal();
+  const db = $('doubleBtn'); db.classList.toggle('gone', BOT || VS.on || runCoins < 1); db.disabled = false; db._n = runCoins;
+  db.textContent = tr('DOUBLE COINS +{n}', {n: runCoins});
   if(VS.on && !VS.decided) vsDecide('lose','died');
 }
 
