@@ -243,4 +243,5 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .calDay.cur{border-color:var(--gold);box-shadow:0 0 18px rgba(255,210,94,.45);background:rgba(255,210,94,.1)}
 .calDay.done{opacity:.55}
 .calDay .ck{position:absolute;top:4px;right:6px;color:#5effa8;font-style:normal;font-weight:800}
-.calDay.big{grid-column:span 1;border-color:rgba(255,157,226,.5)}
+.calDay.jack{grid-column:span 1;border-color:rgba(255,157,226,.5)}
+.calDay em{font:700 9px Orbitron,sans-serif;letter-spacing:1px;color:var(--cyan);font-style:normal}

@@ -238,5 +238,10 @@ const fr: Record<string, string> = {
   "Come back every day. Miss a day and the week starts over.": "Reviens chaque jour. Si tu manques un jour, la semaine repart de zéro.",
   "DAY {n}": "JOUR {n}",
   "Come back tomorrow!": "Reviens demain !",
+  "Shield": "Bouclier",
+  "Coins ×2": "Pièces ×2",
+  "5 rocks": "5 rochers",
+  "NEXT GAME": "PROCHAINE PARTIE",
+  "Boost for your next game: {name}": "Bonus pour ta prochaine partie : {name}",
 };
 export default fr;

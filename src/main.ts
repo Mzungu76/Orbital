@@ -728,7 +728,8 @@ function refreshGoal(){
 function refreshMenu(){
   const p = byId(save.sel) || PLANETS[0];
   $('chosenImg').src = icons[p.id]; $('chosenName').textContent = tr(p.name);
-  $('recordLine').textContent = save.best ? tr('Best {score} points · level {lvl}', {score: save.best, lvl: save.bestLvl}) : tr('Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause');
+  const bo = Object.keys(save.boost || {});
+  $('recordLine').textContent = bo.length ? tr('Boost for your next game: {name}', {name: bo.map(k => tr(BOOSTS[k].name)).join(' + ')}) : save.best ? tr('Best {score} points · level {lvl}', {score: save.best, lvl: save.bestLvl}) : tr('Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause');
   refreshCoins(); refreshGoal();
 }
 function renderShop(){
@@ -1861,9 +1862,11 @@ $('musicBtn').onclick = e => {
 };
 refreshMusicBtn();
 
-function start(){ audio(); reset();
+let runBoost = {}; // potenziamenti di una sola partita (premi del calendario)
+const takeBoost = () => { runBoost = Object.assign({}, save.boost); if(Object.keys(runBoost).length){ save.boost = {}; persist(); } };
+function start(){ audio(); takeBoost(); reset();
   if(ADM.startLvl > 1){ lvl = ADM.startLvl; L = level(lvl); banner = {t:2.2, title:tr('LEVEL {n}', {n: lvl}), sub:L.name}; updHud(); }
-  if(hasUpg('startShield')) shieldT = 10;
+  if(hasUpg('startShield') || runBoost.shield) shieldT = 10;
   state='play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1); mProgress('level', lvl, true); }
 function toMenu(){ vsSetSplit(false, true); vsDropOpp(); VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
@@ -1943,7 +1946,7 @@ function vsFind(){
   }, rand(1100, 2300));
 }
 function vsStart(nick, opp){
-  reset(); if(hasUpg('startShield')) shieldT = 10;
+  takeBoost(); reset(); if(hasUpg('startShield') || runBoost.shield) shieldT = 10;
   Object.assign(VS, {on:true, t:VS_TIME, opp, pending:null, decided:null, endIn:0, nick}); vsSetSplit(false, true);
   $('vsPN').textContent = opp.nick;
   banner = {t:2.4, title:tr('VS {nick}', {nick: opp.nick}), sub:tr('2:00 · highest level wins')};
@@ -2003,12 +2006,13 @@ $('vsSplitBtn').onclick = e => { e.stopPropagation(); vsSetSplit(!VS.split); };
 const CAL = [
   {k:'coins', n:100},
   {k:'trail', id:'gold'},
-  {k:'coins', n:200},
+  {k:'boost', id:'shield'},
   {k:'planet', id:'marte'},
-  {k:'coins', n:300},
-  {k:'trail', id:'rose'},
-  {k:'coins', n:1000},
+  {k:'boost', id:'x2'},
+  {k:'boost', id:'rocks'},
+  {k:'planet', id:'saturno'},
 ];
+const BOOSTS = {shield:{name:'Shield', icon:'startShield'}, x2:{name:'Coins ×2', icon:'doubleCoins'}, rocks:{name:'5 rocks', icon:'extraRocks'}};
 const dayNum = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 function calState(){ // giorno da riscuotere (1-7) e se oggi e' gia' stato riscosso
   const c = save.cal || {day:0, last:-1}, today = dayNum(new Date());
@@ -2016,8 +2020,10 @@ function calState(){ // giorno da riscuotere (1-7) e se oggi e' gia' stato risco
   const next = (c.last === today - 1) ? (c.day % 7) + 1 : 1;
   return {day:next, claimed:false};
 }
-function calReward(i){ // premio effettivo del giorno i (0-6)
+function calReward(i, raw){ // premio effettivo del giorno i (0-6); raw = quello originale (giorni gia' passati)
   const r = CAL[i];
+  if(raw && r.k === 'trail') return {k:'trail', T:TRAILS.find(t => t.id === r.id)};
+  if(raw && r.k === 'planet') return {k:'planet', P:byId(r.id)};
   if(r.k === 'trail'){ const T = TRAILS.find(t => t.id === r.id); return (save.trails||[]).includes(r.id) ? {k:'coins', n:T.price, swap:true} : {k:'trail', T}; }
   if(r.k === 'planet'){ const P = byId(r.id); return save.owned.includes(r.id) ? {k:'coins', n:P.price, swap:true} : {k:'planet', P}; }
   return r;
@@ -2026,12 +2032,13 @@ function refreshCalBadge(){ $('calBadge').classList.toggle('on', !calState().cla
 function renderCal(){
   const st = calState(), g = $('calGrid'); g.innerHTML = '';
   CAL.forEach((_, i) => {
-    const r = calReward(i), d = document.createElement('div'), day = i + 1;
-    const done = st.claimed ? day <= st.day : day < st.day, cur = !st.claimed && day === st.day;
-    d.className = 'calDay' + (done ? ' done' : '') + (cur ? ' cur' : '') + (day === 7 ? ' big' : '');
+    const day = i + 1, done = st.claimed ? day <= st.day : day < st.day, cur = !st.claimed && day === st.day;
+    const r = calReward(i, done), d = document.createElement('div');
+    d.className = 'calDay' + (done ? ' done' : '') + (cur ? ' cur' : '') + (day === 7 ? ' jack' : '');
     let body;
     if(r.k === 'coins') body = `<span class="coin"></span><b>${r.n}</b>`;
     else if(r.k === 'trail') body = `<span class="sw" style="background:${r.T.rainbow ? 'linear-gradient(90deg,#f55,#fd5,#5f8,#5af,#a5f)' : `rgb(${r.T.col.join(',')})`}"></span><b>${tr(r.T.name)}</b>`;
+    else if(r.k === 'boost') body = `<img src="${upgIcon(BOOSTS[r.id].icon)}" alt=""><b>${tr(BOOSTS[r.id].name)}</b><em>${tr('NEXT GAME')}</em>`;
     else body = `<img src="${icons[r.P.id]}" alt=""><b>${tr(r.P.name)}</b>`;
     d.innerHTML = `<small>${tr('DAY {n}', {n: day})}</small>${body}${done ? '<i class="ck">✓</i>' : ''}`;
     g.appendChild(d);
@@ -2043,6 +2050,7 @@ function claimCal(){
   const r = calReward(st.day - 1);
   if(r.k === 'coins') save.coins += r.n;
   else if(r.k === 'trail'){ save.trails = save.trails || ['default']; save.trails.push(r.T.id); }
+  else if(r.k === 'boost'){ save.boost = Object.assign(save.boost || {}, {[r.id]: true}); }
   else save.owned.push(r.P.id);
   save.cal = {day:st.day, last:dayNum(new Date())};
   persist(); refreshCoins(); refreshMenu(); refreshCalBadge(); renderCal();
@@ -2256,7 +2264,7 @@ function rockSprite(seed){
 }
 // ---------- pezzetti di roccia che fluttuano intorno al pianeta e lo difendono dai meteoriti ----------
 let debris = [], debrisT = 0;
-const rocksMax = () => hasUpg('extraRocks') ? 5 : 3; // di base 3 per partita, senza rigenerazione
+const rocksMax = () => (hasUpg('extraRocks') || runBoost.rocks) ? 5 : 3; // di base 3 per partita, senza rigenerazione
 function ensureRocks(){ if(!rockSprites.length) for(let i=0;i<4;i++) rockSprites.push(rockSprite(i + 1)); }
 function addDebris(a, pop = true){
   ensureRocks();
@@ -2496,7 +2504,7 @@ function update(dt){
       s.age = 99;
       score += T.pts; lvlPts += T.pts;
       runStars++; mProgress('stars', 1); mProgress('starsRun', runStars, true); mProgress('score', score, true); if(T.id==='rainbow') mProgress('rainbow', 1);
-      const c = Math.max(1, Math.round(T.pts * planet.mult * (T.coinX||1) * (hasUpg('doubleCoins') ? 2 : 1))); save.coins += c; runCoins += c;
+      const c = Math.max(1, Math.round(T.pts * planet.mult * (T.coinX||1) * ((hasUpg('doubleCoins') || runBoost.x2) ? 2 : 1))); save.coins += c; runCoins += c;
       wave(sx, sy, (T.pts>=3 ? 46 : 26)*S, T.id==='rainbow' ? '#ffffff' : T.col, .5, 3);
       burst(sx,sy, T.id==='rainbow' ? `hsl(${(time*240)%360},95%,65%)` : T.col, T.pts>=3?26:16, 150);
       if(T.id==='shield'){ shieldT = 10; say(sx,sy,tr('SHIELD!'),T.col); beep(440,.18,'sine',.07,440); }
