@@ -2007,9 +2007,15 @@ function mpSpawn(){
   mpLast = p.id;
   const size = 70 + Math.random() * 90, dir = Math.random() < .5 ? 1 : -1;
   const y0 = Math.random() * (H - size), y1 = Math.max(0, Math.min(H - size, y0 + (Math.random() - .5) * H * .5));
-  const el = document.createElement('img'); el.src = icons[p.id]; el.className = 'mfp'; el.style.width = el.style.height = size + 'px';
-  const x0 = dir > 0 ? -size - 20 : W + 20, x1 = dir > 0 ? W + 20 : -size - 20, bob = 14 + Math.random() * 14, spin = (Math.random() - .5) * 50;
-  box.appendChild(el);
+  const el = document.createElement('canvas'); el.width = el.height = 168; el.className = 'mfp'; el.style.width = el.style.height = size + 'px';
+  const ec = el.getContext('2d'), t0 = performance.now(), ph = Math.random() * 6, sgn = Math.random() < .5 ? 1 : -1; let last = 0;
+  const draw = now => {
+    if(!el.isConnected) return;
+    if(now - last > 33){ last = now; ec.clearRect(0, 0, 168, 168); drawPlanet(ec, p, 84, 84, RINGS[p.id] ? 34 : 48, -2.3, ph + sgn * (now - t0) / 1000 * 8, 1, .75); }
+    requestAnimationFrame(draw);
+  };
+  const x0 = dir > 0 ? -size - 20 : W + 20, x1 = dir > 0 ? W + 20 : -size - 20, bob = 14 + Math.random() * 14, spin = 0;
+  box.appendChild(el); requestAnimationFrame(draw);
   const dur = 14000 + Math.random() * 4000;
   const a = el.animate([
     {transform:`translate(${x0}px,${y0}px) rotate(0deg)`},
