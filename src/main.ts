@@ -1863,8 +1863,10 @@ const VS_STAKE = 75, VS_TIME = 120;
 const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith92','Pulsar','AstroGatto','CometDan','VegaPrime','Nebula','MarteSolo','Quasar','Iride','Aurora_K'];
 const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
 const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
+// pianeta casuale dell'avversario, mai uguale a quello che usi tu
+function botPlanetId(){ const pool = PLANETS.filter(p => p.id !== save.sel); return pool[Math.floor(rand(0, pool.length))].id; }
 function createFrameOpponent(nick){
-  const q = new URLSearchParams({gfx: gfxPref, planet: PLANETS[Math.floor(rand(0, PLANETS.length))].id});
+  const q = new URLSearchParams({gfx: gfxPref, planet: botPlanetId()});
   const f = document.createElement('iframe'); f.name = 'orbit-bot?' + q; f.srcdoc = PRISTINE_HTML; f.title = 'Opponent'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
   $('vsFrameBox').appendChild(f);
   return { nick, frame: f, alive: true, ready: false, lvl: 1, progress: 0, dead: false,
