@@ -2000,19 +2000,31 @@ $('shopBtn').onclick = () => { audio(); renderShop(); state='shop'; show('shop')
 $('shopBack').onclick = toMenu;
 $('guideBtn').onclick = () => { audio(); renderGuide(); state='shop'; show('guide'); };
 $('guideBack').onclick = toMenu;
-let mpTimer = 0, mpIdx = 0;
-function mpShow(){
-  const p = PLANETS[mpIdx], img = $('mpImg'), box = $('mPlanet');
-  box.classList.remove('in'); void box.offsetWidth;
-  img.src = icons[p.id]; $('mpName').textContent = tr(p.name);
-  $('mpDots').innerHTML = PLANETS.map((q, i) => `<i class="${i === mpIdx ? 'on' : ''}"></i>`).join('');
-  box.classList.add('in');
+let mpTimer = 0, mpLast = '';
+function mpSpawn(){
+  const box = $('mFloat'), W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
+  let p; do { p = PLANETS[Math.floor(Math.random() * PLANETS.length)]; } while(p.id === mpLast && PLANETS.length > 1);
+  mpLast = p.id;
+  const size = 70 + Math.random() * 90, dir = Math.random() < .5 ? 1 : -1;
+  const y0 = Math.random() * (H - size), y1 = Math.max(0, Math.min(H - size, y0 + (Math.random() - .5) * H * .5));
+  const el = document.createElement('img'); el.src = icons[p.id]; el.className = 'mfp'; el.style.width = el.style.height = size + 'px';
+  const x0 = dir > 0 ? -size - 20 : W + 20, x1 = dir > 0 ? W + 20 : -size - 20, bob = 14 + Math.random() * 14, spin = (Math.random() - .5) * 50;
+  box.appendChild(el);
+  const dur = 14000 + Math.random() * 4000;
+  const a = el.animate([
+    {transform:`translate(${x0}px,${y0}px) rotate(0deg)`},
+    {transform:`translate(${x0 + (x1-x0)*.25}px,${y0 + (y1-y0)*.25 - bob}px) rotate(${spin*.25}deg)`},
+    {transform:`translate(${x0 + (x1-x0)*.5}px,${y0 + (y1-y0)*.5 + bob}px) rotate(${spin*.5}deg)`},
+    {transform:`translate(${x0 + (x1-x0)*.75}px,${y0 + (y1-y0)*.75 - bob}px) rotate(${spin*.75}deg)`},
+    {transform:`translate(${x1}px,${y1}px) rotate(${spin}deg)`}
+  ], {duration: dur, easing:'linear'});
+  a.onfinish = () => el.remove();
 }
 function mpStart(){
-  clearInterval(mpTimer); mpIdx = 0; mpShow();
+  clearInterval(mpTimer); $('mFloat').innerHTML = ''; mpSpawn();
   mpTimer = setInterval(() => {
-    if($('missions').classList.contains('hidden')){ clearInterval(mpTimer); return; }
-    mpIdx = (mpIdx + 1) % PLANETS.length; mpShow();
+    if($('missions').classList.contains('hidden')){ clearInterval(mpTimer); $('mFloat').innerHTML = ''; return; }
+    mpSpawn();
   }, 10000);
 }
 $('missionsBtn').onclick = () => { audio(); renderMissions(); state='shop'; show('missions'); mpStart(); };
