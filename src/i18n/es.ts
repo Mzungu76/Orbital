@@ -243,5 +243,14 @@ const es: Record<string, string> = {
   "5 rocks": "5 rocas",
   "NEXT GAME": "PRÓXIMA PARTIDA",
   "Boost for your next game: {name}": "Bonus para tu próxima partida: {name}",
+  "CHALLENGE A FRIEND": "RETA A UN AMIGO",
+  "JOIN": "ENTRAR",
+  "COPY LINK": "COPIAR ENLACE",
+  "SHARE": "COMPARTIR",
+  "Link copied!": "¡Enlace copiado!",
+  "Waiting for your friend...": "Esperando a tu amigo...",
+  "You were challenged! Enter your nickname and press JOIN.": "¡Te han retado! Escribe tu apodo y pulsa ENTRAR.",
+  "Could not join: the room is full or has expired.": "No se pudo entrar: la sala está llena o ha caducado.",
+  "Challenge me in Orbit!": "¡Rétame en Orbit!",
 };
 export default es;

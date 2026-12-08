@@ -252,3 +252,5 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .vsLive b{font:800 44px Orbitron,sans-serif;color:var(--gold);text-shadow:0 0 22px rgba(255,200,80,.5)}
 .vsLive .vsPB{width:60%;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .vsLive .vsPB i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#a98bff);transition:width .25s}
+.vsInvite{margin:8px 0 4px}.vsInvite .admIn{font-size:12px;text-align:center}
+#vsStakes.gone{display:none}

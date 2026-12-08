@@ -64,7 +64,8 @@ export class Room implements DurableObject {
   constructor(_s: DurableObjectState, _e: Env) {}
   async fetch(req: Request): Promise<Response> {
     if (this.sides.length >= 2) return new Response('Room full', { status: 409 });
-    const nick = cleanNick(new URL(req.url).searchParams.get('nick')) || 'Player';
+    const qs = new URL(req.url).searchParams, wait = qs.get('p') === '1' ? 300000 : 15000; // stanze private: 5 minuti per far arrivare l'amico
+    const nick = cleanNick(qs.get('nick')) || 'Player';
     const [client, server] = pair();
     server.accept();
     const me: Side = { ws: server, nick, lvl: 1, dead: false, last: 0 };
@@ -80,7 +81,7 @@ export class Room implements DurableObject {
       const [a, b] = this.sides;
       a.ws.send(JSON.stringify({ t: 'start', nick: b.nick })); b.ws.send(JSON.stringify({ t: 'start', nick: a.nick }));
     } else {
-      setTimeout(() => { if (this.sides.length < 2) { try { server.send(JSON.stringify({ t: 'timeout' })); server.close(1000, 'timeout'); } catch {} } }, 15000);
+      setTimeout(() => { if (this.sides.length < 2) { try { server.send(JSON.stringify({ t: 'timeout' })); server.close(1000, 'timeout'); } catch {} } }, wait);
     }
     return new Response(null, { status: 101, webSocket: client });
   }

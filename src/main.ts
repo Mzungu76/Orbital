@@ -1921,7 +1921,7 @@ function vsLobby(){
   VS.token++; vsDropOpp();
   $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
   $('vsFace').classList.add('gone'); $('vsPlay').disabled = false;
-  vsRenderStakes(); vsStatusLine();
+  vsRenderStakes(); vsStatusLine(); vsInviteUI();
   state = 'shop'; show('versus');
 }
 function vsFind(){
@@ -1992,6 +1992,65 @@ function vsSearchOnline(nick, tk, cb){
       else if(k.t === 'timeout') end(null); };
   };
 }
+// ---------- sfida con un link ----------
+let INVITE = null; // {room, stake} se hai aperto il link di un amico
+const hex16 = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+function vsInviteUI(){
+  $('vsInvite').classList.add('gone'); $('vsPlay').disabled = false; $('vsChal').disabled = false;
+  $('vsPlay').classList.toggle('gone', !!INVITE); $('vsChal').classList.toggle('gone', !!INVITE || !vsCanOnline()); $('vsJoin').classList.toggle('gone', !INVITE);
+  if(INVITE){ VS_STAKE = INVITE.stake; $('vsStakes').classList.add('gone'); $('vsStatus').textContent = tr('You were challenged! Enter your nickname and press JOIN.') + ' · ' + tr('Win +{n} coins · Lose -{n} coins', {n: VS_STAKE}); }
+  else $('vsStakes').classList.remove('gone');
+}
+function vsOpenRoom(room, nick, ms, cb){ // entra in una stanza privata; cb(opp) oppure cb(null) se fallisce
+  const base = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  let fin = false, r = null;
+  const end = v => { if(fin) return; fin = true; clearTimeout(t); if(!v){ try{ r && r.close(); }catch(e){} } cb(v); };
+  VS.pending = { alive:true, destroy(){ this.alive = false; fin = true; clearTimeout(t); try{ r && r.close(); }catch(e){} } };
+  const t = setTimeout(() => end(null), ms);
+  try{ r = new WebSocket(`${base}/ws/room/${room}?p=1&nick=${encodeURIComponent(nick)}`); }catch(e){ return end(null); }
+  r.onerror = () => end(null); r.onclose = () => end(null);
+  r.onmessage = ev => { let k; try{ k = JSON.parse(ev.data); }catch(e){ return; }
+    if(k.t === 'start' && !fin){ const o = makeRemoteOpponent(r, cleanNick(k.nick) || 'Player'); VS.pending = o; end(o); }
+    else if(k.t === 'timeout') end(null); };
+}
+function vsNickOk(){
+  const nick = cleanNick($('vsNick').value);
+  if(nick.length < 2){ $('vsErr').textContent = tr('Enter a nickname (2-14 characters).'); const i = $('vsNick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); return null; }
+  audio(); save.nick = nick; persist(); $('vsErr').innerHTML = '&nbsp;'; return nick;
+}
+function vsChallenge(){
+  const nick = vsNickOk(); if(!nick) return;
+  vsDropOpp(); VS.on = false; const tk = ++VS.token;
+  const room = hex16(), link = `${location.origin}/?room=${room}&stake=${VS_STAKE}`;
+  $('vsLink').value = link; $('vsInvite').classList.remove('gone');
+  $('vsPlay').disabled = true; $('vsChal').disabled = true;
+  $('vsStatus').textContent = tr('Waiting for your friend...');
+  vsOpenRoom(room, nick, 300000, opp => {
+    if(tk !== VS.token) return;
+    if(opp) return vsAnnounce(nick, opp, tk, 1200);
+    $('vsStatus').textContent = tr('Could not start the match. Try again.'); vsInviteUI();
+  });
+}
+function vsJoin(){
+  const nick = vsNickOk(); if(!nick || !INVITE) return;
+  vsDropOpp(); VS.on = false; const tk = ++VS.token, inv = INVITE;
+  $('vsJoin').disabled = true; $('vsStatus').textContent = tr('Searching for an opponent...');
+  vsOpenRoom(inv.room, nick, 10000, opp => {
+    if(tk !== VS.token) return;
+    $('vsJoin').disabled = false;
+    if(opp){ INVITE = null; return vsAnnounce(nick, opp, tk, 1200); }
+    INVITE = null; vsInviteUI(); $('vsStatus').textContent = tr('Could not join: the room is full or has expired.');
+  });
+}
+$('vsChal').onclick = vsChallenge;
+$('vsJoin').onclick = vsJoin;
+$('vsCopy').onclick = async () => { try{ await navigator.clipboard.writeText($('vsLink').value); }catch(e){ $('vsLink').select(); document.execCommand('copy'); } $('vsCopy').textContent = tr('Link copied!'); setTimeout(() => $('vsCopy').textContent = tr('COPY LINK'), 1800); };
+$('vsShare').onclick = () => { const u = $('vsLink').value; if(navigator.share) navigator.share({title:'Orbit', text:tr('Challenge me in Orbit!'), url:u}).catch(()=>{}); else $('vsCopy').click(); };
+// link ricevuto: apri direttamente la lobby della sfida
+(function(){ if(BOT) return;
+  const q = new URLSearchParams(location.search), room = q.get('room'), stake = +q.get('stake');
+  if(room && /^[a-f0-9]{16}$/.test(room)){ INVITE = {room, stake: VS_STAKES.includes(stake) ? stake : 75}; history.replaceState(null, '', location.pathname); }
+})();
 function vsStart(nick, opp){
   takeBoost(); reset(); if(hasUpg('startShield') || runBoost.shield) shieldT = 10;
   Object.assign(VS, {on:true, t:VS_TIME, opp, pending:null, decided:null, endIn:0, nick}); vsSetSplit(false, true);
@@ -3578,7 +3637,8 @@ if(BOT){
   if(parent !== window) parent.postMessage({t:'ready'}, '*');
 } else {
   applyLang(); reset(); refreshMenu(); refreshCalBadge(); show("menu");
-  if(!BOT && !calState().claimed){ renderCal(); state='shop'; show('calendar'); } // premio del giorno: si apre da solo
+  if(INVITE){ vsLobby(); } // link di sfida: lobby subito
+  else if(!BOT && !calState().claimed){ renderCal(); state='shop'; show('calendar'); } // premio del giorno: si apre da solo
   requestAnimationFrame(loop);
 }
 })();
