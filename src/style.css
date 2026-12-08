@@ -217,3 +217,10 @@ body.bot .overlay,body.bot .coins,body.bot .hud,body.bot .pause,body.bot .landBt
 .langList button.on{border-color:var(--cyan);box-shadow:0 0 18px rgba(94,242,255,.3),inset 0 0 14px rgba(94,242,255,.1)}
 .langList button i{font:700 11px "Orbitron",sans-serif;font-style:normal;letter-spacing:1px;color:var(--muted)}
 .langList button.on i{color:var(--cyan)}
+
+.mplanet{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0 0}
+.mplanet img{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(120,180,255,.35))}
+.mplanet.in img,.mplanet.in .mpn{animation:mpIn .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mpIn{from{opacity:0;transform:translateX(70px) scale(.7)}to{opacity:1;transform:none}}
+.mpn{font-family:Orbitron,sans-serif;letter-spacing:3px;font-size:13px;text-transform:uppercase;color:var(--gold)}
+.mpd{display:flex;gap:6px}.mpd i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}.mpd i.on{background:var(--cyan)}

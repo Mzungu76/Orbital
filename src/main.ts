@@ -2000,7 +2000,22 @@ $('shopBtn').onclick = () => { audio(); renderShop(); state='shop'; show('shop')
 $('shopBack').onclick = toMenu;
 $('guideBtn').onclick = () => { audio(); renderGuide(); state='shop'; show('guide'); };
 $('guideBack').onclick = toMenu;
-$('missionsBtn').onclick = () => { audio(); renderMissions(); state='shop'; show('missions'); };
+let mpTimer = 0, mpIdx = 0;
+function mpShow(){
+  const p = PLANETS[mpIdx], img = $('mpImg'), box = $('mPlanet');
+  box.classList.remove('in'); void box.offsetWidth;
+  img.src = icons[p.id]; $('mpName').textContent = tr(p.name);
+  $('mpDots').innerHTML = PLANETS.map((q, i) => `<i class="${i === mpIdx ? 'on' : ''}"></i>`).join('');
+  box.classList.add('in');
+}
+function mpStart(){
+  clearInterval(mpTimer); mpIdx = 0; mpShow();
+  mpTimer = setInterval(() => {
+    if($('missions').classList.contains('hidden')){ clearInterval(mpTimer); return; }
+    mpIdx = (mpIdx + 1) % PLANETS.length; mpShow();
+  }, 10000);
+}
+$('missionsBtn').onclick = () => { audio(); renderMissions(); state='shop'; show('missions'); mpStart(); };
 $('missionsBack').onclick = toMenu;
 $('landBtn').onclick = e => { e.stopPropagation(); audio(); startLanding(); };
 $('takeoffBtn').onclick = e => { e.stopPropagation(); takeOff(); };
