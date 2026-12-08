@@ -2000,11 +2000,15 @@ $('shopBtn').onclick = () => { audio(); renderShop(); state='shop'; show('shop')
 $('shopBack').onclick = toMenu;
 $('guideBtn').onclick = () => { audio(); renderGuide(); state='shop'; show('guide'); };
 $('guideBack').onclick = toMenu;
-let mpTimer = 0, mpLast = '';
+let mpTimer = 0;
+// probabilita' (pesi, normalizzati) e monete di ogni pianeta: +5 per ogni gradino
+const MP_W = {terra:50, mercurio:30, venere:15, marte:10, giove:5, saturno:3, urano:1, nettuno:.5};
+const MP_TOT = Object.values(MP_W).reduce((a, b) => a + b, 0);
+const mpCoins = id => 10 + 5 * PLANETS.findIndex(q => q.id === id);
 function mpSpawn(){
   const box = $('mFloat'), W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
-  let p; do { p = PLANETS[Math.floor(Math.random() * PLANETS.length)]; } while(p.id === mpLast && PLANETS.length > 1);
-  mpLast = p.id;
+  let roll = Math.random() * MP_TOT, p = PLANETS[0];
+  for(const q of PLANETS){ roll -= MP_W[q.id]; if(roll < 0){ p = q; break; } }
   const size = 70 + Math.random() * 90;
   // direzione casuale come un meteorite: entra fuori schermo da un lato qualsiasi e esce dall'altra parte
   const ang = Math.random() * Math.PI * 2, dx = Math.cos(ang), dy = Math.sin(ang);
@@ -2030,7 +2034,7 @@ function mpSpawn(){
   };
 }
 function mpBoom(x, y, rad, p){
-  const box = $('mFloat'), col = p.c[0], col2 = p.c[1];
+  const box = $('mFloat'), col = p.c[0], col2 = p.c[1], gain = mpCoins(p.id);
   const mk = (css, kf, dur) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;pointer-events:none;' + css; box.appendChild(d); d.animate(kf, {duration: dur, easing:'cubic-bezier(.1,.7,.3,1)', fill:'forwards'}).onfinish = () => d.remove(); return d; };
   // onda d'urto e lampo
   mk(`left:${x-rad}px;top:${y-rad}px;width:${rad*2}px;height:${rad*2}px;border-radius:50%;background:radial-gradient(circle,#fff,${col} 45%,transparent 70%)`, [{transform:'scale(.4)',opacity:1},{transform:'scale(2.4)',opacity:0}], 600);
@@ -2042,8 +2046,8 @@ function mpBoom(x, y, rad, p){
        [{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a2)*d}px,${Math.sin(a2)*d}px) scale(.1)`,opacity:0}], 700 + Math.random() * 500);
   }
   // +10 monete
-  mk(`left:${x-40}px;top:${y-14}px;width:80px;text-align:center;font:700 22px Orbitron,sans-serif;color:#ffd25e;text-shadow:0 0 12px rgba(255,200,60,.8)`, [{transform:'translateY(0) scale(.6)',opacity:0},{transform:'translateY(-18px) scale(1.15)',opacity:1,offset:.25},{transform:'translateY(-70px) scale(1)',opacity:0}], 1300).textContent = '+10';
-  save.coins += 10; refreshCoins(); persist();
+  mk(`left:${x-40}px;top:${y-14}px;width:80px;text-align:center;font:700 22px Orbitron,sans-serif;color:#ffd25e;text-shadow:0 0 12px rgba(255,200,60,.8)`, [{transform:'translateY(0) scale(.6)',opacity:0},{transform:'translateY(-18px) scale(1.15)',opacity:1,offset:.25},{transform:'translateY(-70px) scale(1)',opacity:0}], 1300).textContent = '+' + gain;
+  save.coins += gain; refreshCoins(); persist();
   beep(880, .12, 'triangle', .08, -500); beep(1320, .1, 'sine', .06, 400);
 }
 function mpStart(){
