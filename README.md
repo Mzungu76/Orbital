@@ -11,4 +11,6 @@ npm run preview   # prova la build (service worker attivo)
 
 La PWA richiede HTTPS (o localhost). Su Android: menu del browser → "Installa app". Su iOS Safari: Condividi → "Aggiungi a Home".
 
+Build autonoma per revisione: `npm run build:single` → `dist-single/index.html` (un solo file, senza service worker).
+
 `src/main.ts` è il codice originale, ancora con `@ts-nocheck`: va diviso in moduli e tipizzato gradualmente.
