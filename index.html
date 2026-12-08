@@ -16,6 +16,7 @@
 <body>
 <div class="coins" id="coinBox"><span class="coin"></span><span id="coins">0</span></div>
 <div class="hud" id="hud"><div class="score" id="score">0</div><div class="lvl" id="lvl">Level 1</div><div class="bar"><i id="bar"></i></div></div>
+<div class="vsHud gone" id="vsHud"><div class="vsP"><b id="vsHudMe">YOU</b><span id="vsHudMeLvl">Lv 1</span></div><div class="vsT" id="vsTimer">2:00</div><div class="vsP r" id="vsHudOppBox"><b id="vsHudOpp">-</b><span id="vsHudOppLvl">Lv 1</span></div></div>
 <button class="pause" id="pauseBtn" aria-label="Pause">II</button>
 <button class="landBtn gone" id="landBtn" aria-label="Land on the planet"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg>LAND</button>
 <div id="landUI" class="gone"><div class="landInfo"><div class="lt" id="landTitle"></div><div class="ls" id="landSub"></div><div class="lf" id="landFacts"></div></div><button class="btn" id="takeoffBtn">TAKE OFF</button></div>
@@ -32,7 +33,7 @@
       <li><span class="dot" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span><span><b>Stars</b> give points, coins and powers. There are 8 kinds: see the <b>Guide</b>. Fill the bar to reach the next <b>level</b>.</span></li>
       <li><span class="dot" style="background:var(--red);box-shadow:0 0 10px var(--red)"></span><span>Dodge the <b>satellites</b>: they're harmless only while blinking. There are 7 kinds, each nastier than the last. Watch out for <b>meteors</b> too: a red <b>!</b> shows where they come from. The <b>rocks</b> floating around you smash them.</span></li>
     </ul>
-    <div class="row"><button class="btn" id="startBtn">PLAY</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="missionsBtn">MISSIONS<span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn">GUIDE</button><button class="btn alt" id="adminBtn">ADMIN</button></div>
+    <div class="row"><button class="btn" id="startBtn">PLAY</button><button class="btn alt" id="versusBtn">VERSUS MODE</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="missionsBtn">MISSIONS<span class="mbadge" id="mBadge"></span></button><button class="btn alt" id="guideBtn">GUIDE</button><button class="btn alt" id="adminBtn">ADMIN</button></div>
     <div class="gfx"><span>Graphics</span><div class="seg"><button data-q="auto">Auto</button><button data-q="superlow">Super Low</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div><div class="gnote"></div>
     <div class="hint" id="recordLine">Keyboard: ↑ ↓ change ring · Space reverses · L land · P pause</div>
   </div>
@@ -70,6 +71,31 @@
     <div class="mlist" id="mlist"></div>
     <p class="mstat" id="mstat"></p>
     <button class="btn alt" id="missionsBack">BACK</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="versus">
+  <div class="card vsCard">
+    <h1 style="font-size:38px">VERSUS</h1>
+    <p class="sub" style="margin-bottom:14px">2 minutes. The higher level wins, or whoever stays alive longest.</p>
+    <label class="vsLbl" for="vsNick">Your nickname</label>
+    <input class="admIn" id="vsNick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname">
+    <div class="admErr" id="vsErr">&nbsp;</div>
+    <div class="vsFace gone" id="vsFace"><div><b id="vsMe"></b><small>You</small></div><i>VS</i><div><b id="vsOpp"></b><small>Opponent</small></div></div>
+    <p class="sub" id="vsStatus"></p>
+    <div class="row"><button class="btn" id="vsPlay">GIOCA</button><button class="btn alt" id="vsBack">BACK</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="vsOver">
+  <div class="card vsCard">
+    <h1 id="vsTitle" style="font-size:40px">VICTORY</h1>
+    <p class="sub" id="vsWhy">&nbsp;</p>
+    <div class="vsFace"><div><b id="vsRMe"></b><small id="vsRMeLvl"></small></div><i>VS</i><div><b id="vsROpp"></b><small id="vsROppLvl"></small></div></div>
+    <p class="big" id="vsCoins">+75</p>
+    <p class="sub">coins</p>
+    <div class="row"><button class="btn" id="vsAgain">REMATCH</button><button class="btn alt" id="vsMenu">MENU</button></div>
+    <div class="hint" id="vsRec">&nbsp;</div>
   </div>
 </div>
 

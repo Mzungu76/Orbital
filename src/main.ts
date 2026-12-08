@@ -1497,6 +1497,7 @@ function beep(f, d=.08, type='sine', vol=.08, slide=0){
 
 // ---------- stato ----------
 let shieldT = 0, slowT = 0, magnetT = 0, invuln = 0, flash = 0, texts = [];
+const VS = {on:false, t:0, opp:null, decided:null, endIn:0, token:0};
 let state = 'menu', P, sats, stars, parts, score, lvl, L, lvlPts, satT, starT, shake, deadT, time = 0, banner, grace, runCoins, planet;
 const rand = (a,b) => a + Math.random()*(b-a);
 const pos = (a, r) => [cx + Math.cos(a)*r, cy + Math.sin(a)*r];
@@ -1748,8 +1749,8 @@ function levelUp(){
 }
 
 // ---------- schermate ----------
-function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin'].forEach(k => $(k).classList.toggle('hidden', k !== id));
-  $('hud').style.visibility = $('pauseBtn').style.visibility = (id && id!=='paused') ? 'hidden' : 'visible';
+function show(id){ ['menu','shop','guide','missions','over','paused','adminLock','admin','versus','vsOver'].forEach(k => $(k).classList.toggle('hidden', k !== id));
+  $('hud').style.visibility = $('pauseBtn').style.visibility = $('vsHud').style.visibility = (id && id!=='paused') ? 'hidden' : 'visible';
   $('musicBtn').style.right = (id && id!=='paused') ? '16px' : '64px'; }
 // ---------- musica calma (generata) ----------
 let musicOn = true; try{ musicOn = localStorage.getItem('orbita-music') !== 'off'; }catch(e){}
@@ -1821,18 +1822,106 @@ function start(){ audio(); reset();
   if(hasUpg('startShield')) shieldT = 10;
   state='play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
   mRunStart(); mProgress('games', 1); mProgress('level', lvl, true); }
-function toMenu(){ state='menu'; refreshMenu(); show('menu'); musicPlay(); }
+function toMenu(){ VS.on = false; VS.token++; $('vsHud').classList.add('gone'); state='menu'; refreshMenu(); show('menu'); musicPlay(); }
 // il browser lascia partire l'audio solo dopo un primo tocco o tasto
 function firstGesture(){ audio(); if(state==='menu' || state==='shop') musicPlay(); }
 addEventListener('pointerdown', firstGesture, {once:true});
 addEventListener('keydown', firstGesture, {once:true});
 function togglePause(){
-  if(state==='play'){ state='pause'; show('paused'); musicStop(.4); }
+  if(state==='play'){ state='pause'; $('quitBtn').textContent = VS.on && !VS.decided ? 'FORFEIT' : 'MENU'; show('paused'); musicStop(.4); }
   else if(state==='pause'){ state='play'; show(null); last=performance.now(); musicPlay(); }
 }
 refreshMBadge();
+// ---------- Versus Mode ----------
+// Sfida da 2 minuti contro un avversario. Oggi l'avversario e' un bot (createBot);
+// un giocatore online dovra' solo esporre la stessa forma: {nick, lvl, progress, dead, update(dt)}.
+const VS_STAKE = 75, VS_TIME = 120;
+const BOT_NICKS = ['NovaKid','Kepler_7','LunaRossa','Orbitron','StellaX','Zenith92','Pulsar','AstroGatto','CometDan','VegaPrime','Nebula','MarteSolo','Quasar','Iride','Aurora_K'];
+const cleanNick = v => String(v || '').replace(/[<>]/g, '').trim().slice(0, 14);
+const mmss = t => { const s = Math.ceil(Math.max(0, t)); return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0'); };
+function createBot(){
+  const rate = rand(.55, .85); // punti al secondo: stesso ritmo di un giocatore medio
+  let n = 1, pts = 0, dead = false;
+  return { nick: BOT_NICKS[Math.floor(rand(0, BOT_NICKS.length))],
+    get lvl(){ return n; }, get progress(){ return pts / level(n).target; }, get dead(){ return dead; },
+    update(dt){ if(dead) return; pts += rate*dt; let tg; while(pts >= (tg = level(n).target)){ pts -= tg; n++; }
+      if(Math.random() < (.0012 + .0008*n)*dt) dead = true; } };
+}
+function vsLobby(){
+  VS.token++;
+  $('vsNick').value = save.nick || ''; $('vsErr').innerHTML = '&nbsp;';
+  $('vsFace').classList.add('gone'); $('vsPlay').disabled = false;
+  $('vsStatus').textContent = `Win +${VS_STAKE} coins · Lose -${VS_STAKE} coins` + ((save.vsW||save.vsL) ? ` · Record ${save.vsW||0}W-${save.vsL||0}L` : '');
+  state = 'shop'; show('versus');
+}
+function vsFind(){
+  const nick = cleanNick($('vsNick').value);
+  if(nick.length < 2){ $('vsErr').textContent = 'Enter a nickname (2-14 characters).'; const i = $('vsNick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); i.focus(); return; }
+  audio(); save.nick = nick; persist(); $('vsErr').innerHTML = '&nbsp;';
+  if(state === 'over'){ state = 'shop'; show('versus'); }
+  VS.on = false; const tk = ++VS.token;
+  $('vsPlay').disabled = true; $('vsFace').classList.add('gone'); $('vsStatus').textContent = 'Searching for an opponent...';
+  setTimeout(() => {
+    if(tk !== VS.token) return;
+    const opp = createBot();
+    $('vsMe').textContent = nick; $('vsOpp').textContent = opp.nick; $('vsFace').classList.remove('gone');
+    $('vsStatus').textContent = 'Opponent found!'; beep(660,.1,'triangle',.07,300);
+    setTimeout(() => { if(tk === VS.token) vsStart(nick, opp); }, 1500);
+  }, rand(1100, 2300));
+}
+function vsStart(nick, opp){
+  reset(); if(hasUpg('startShield')) shieldT = 10;
+  Object.assign(VS, {on:true, t:VS_TIME, opp, decided:null, endIn:0, nick});
+  banner = {t:2.4, title:'VS ' + opp.nick, sub:'2:00 · highest level wins'};
+  $('vsHudMe').textContent = nick; $('vsHudOpp').textContent = opp.nick; $('vsHudOppBox').classList.remove('out');
+  $('vsHud').classList.remove('gone'); updVsHud();
+  state = 'play'; show(null); beep(440,.1,'triangle',.07,440); musicPlay();
+  mRunStart(); mProgress('games', 1);
+}
+function updVsHud(){
+  $('vsTimer').textContent = mmss(VS.t); $('vsTimer').classList.toggle('low', VS.t <= 15 && !VS.decided);
+  $('vsHudMeLvl').textContent = 'Lv ' + lvl;
+  const o = VS.opp; $('vsHudOppLvl').textContent = o.dead ? 'OUT' : 'Lv ' + o.lvl; $('vsHudOppBox').classList.toggle('out', o.dead);
+}
+// chiamata a ogni frame di gioco; ritorna true quando la schermata del risultato e' gia' pronta
+function vsTick(dt){
+  if(VS.decided){ VS.endIn -= dt; if(VS.endIn <= 0){ vsShowResult(); return true; } return false; }
+  VS.t = Math.max(0, VS.t - dt); VS.opp.update(dt);
+  if(VS.opp.dead){ vsDecide('win','opp'); VS.endIn = 1.8; invuln = 999; say(cx, cy - radii[2]*.55, VS.opp.nick + ' ELIMINATED', '#5effa8'); beep(784,.12,'triangle',.07,0); }
+  else if(VS.t <= 0){
+    const mine = lvl + lvlPts / L.target, theirs = VS.opp.lvl + VS.opp.progress;
+    vsDecide(mine > theirs ? 'win' : mine < theirs ? 'lose' : 'draw', 'time'); VS.endIn = 1.4; invuln = 999;
+    say(cx, cy - radii[2]*.55, "TIME'S UP", '#ffd98a');
+  }
+  updVsHud(); return false;
+}
+function vsDecide(res, why){
+  if(VS.decided) return;
+  const delta = res === 'win' ? VS_STAKE : res === 'lose' ? -Math.min(VS_STAKE, save.coins) : 0;
+  save.coins = Math.max(0, save.coins + delta);
+  if(res === 'win') save.vsW = (save.vsW||0) + 1; else if(res === 'lose') save.vsL = (save.vsL||0) + 1;
+  persist(); refreshCoins();
+  VS.decided = {res, why, delta, myLvl: lvl, oppLvl: VS.opp.lvl, oppDead: VS.opp.dead};
+}
+function vsShowResult(){
+  const d = VS.decided; state = 'over'; musicStop(1);
+  const t = $('vsTitle'); t.textContent = d.res === 'win' ? 'VICTORY' : d.res === 'lose' ? 'DEFEAT' : 'DRAW'; t.className = d.res;
+  $('vsWhy').textContent = d.why === 'died' ? 'You were eliminated.' : d.why === 'forfeit' ? 'You forfeited the match.' : d.why === 'opp' ? VS.opp.nick + ' was eliminated.'
+    : d.res === 'draw' ? 'Dead even when time ran out.' : `Time ran out: level ${d.myLvl} vs ${d.oppLvl}.`;
+  $('vsRMe').textContent = VS.nick; $('vsRMeLvl').textContent = 'Level ' + d.myLvl;
+  $('vsROpp').textContent = VS.opp.nick; $('vsROppLvl').textContent = d.oppDead ? 'Level ' + d.oppLvl + ' · out' : 'Level ' + d.oppLvl;
+  const c = $('vsCoins'); c.textContent = (d.delta > 0 ? '+' : d.delta < 0 ? '-' : '') + Math.abs(d.delta); c.className = 'big ' + (d.delta > 0 ? 'win' : d.delta < 0 ? 'lose' : 'draw');
+  $('vsRec').textContent = `Record ${save.vsW||0}W-${save.vsL||0}L · or press Enter for a rematch`;
+  beep(d.res === 'win' ? 880 : 220, .3, 'triangle', .08, d.res === 'win' ? 200 : -100);
+  show('vsOver');
+}
+$('versusBtn').onclick = () => { audio(); vsLobby(); };
+$('vsPlay').onclick = vsFind;
+$('vsBack').onclick = () => { VS.token++; toMenu(); };
+$('vsAgain').onclick = vsFind;
+$('vsMenu').onclick = toMenu;
 $('startBtn').onclick = start; $('againBtn').onclick = start;
-$('menuBtn').onclick = toMenu; $('quitBtn').onclick = () => { if(score > save.best){ save.best = score; persist(); } toMenu(); };
+$('menuBtn').onclick = toMenu; $('quitBtn').onclick = () => { if(VS.on && !VS.decided) vsDecide('lose','forfeit'); if(score > save.best){ save.best = score; persist(); } toMenu(); };
 $('shopBtn').onclick = () => { audio(); renderShop(); state='shop'; show('shop'); };
 $('shopBack').onclick = toMenu;
 $('guideBtn').onclick = () => { audio(); renderGuide(); state='shop'; show('guide'); };
@@ -1866,13 +1955,13 @@ cv.addEventListener('pointerdown', e => {
 });
 addEventListener('keydown', e => {
   const k = e.key;
-  if(e.target && e.target.tagName==='INPUT'){ if(k==='Enter'){ e.preventDefault(); if(e.target.id==='admCode') tryCode(); else if(e.target.id==='admCoins') $('admSetCoins').click(); else e.target.blur(); } return; }
+  if(e.target && e.target.tagName==='INPUT'){ if(k==='Enter'){ e.preventDefault(); if(e.target.id==='admCode') tryCode(); else if(e.target.id==='admCoins') $('admSetCoins').click(); else if(e.target.id==='vsNick') vsFind(); else e.target.blur(); } return; }
   if((state==='menu' && $('menu').classList.contains('hidden')) || (state==='pause' && $('paused').classList.contains('hidden'))) return;
   if(state==='menu'){ if(k==='Enter'||k===' '){ e.preventDefault(); start(); } return; }
-  if(state==='over'){ if(k==='Enter'){ e.preventDefault(); start(); } return; }
+  if(state==='over'){ if(k==='Enter'){ e.preventDefault(); if(VS.on) vsFind(); else start(); } return; }
   if(state==='land'){ if(k==='l' || k==='L' || k==='Enter' || k===' '){ e.preventDefault(); takeOff(); } return; }
   if(k==='p' || k==='P' || k==='Escape'){ togglePause(); return; }
-  if(state==='play' && (k==='l' || k==='L')){ startLanding(); return; }
+  if(state==='play' && !VS.on && (k==='l' || k==='L')){ startLanding(); return; }
   if(state!=='play') return;
   if(k==='ArrowUp' || k==='w' || k==='W'){ e.preventDefault(); changeRing(1); }
   else if(k==='ArrowDown' || k==='s' || k==='S'){ e.preventDefault(); changeRing(-1); }
@@ -1904,6 +1993,7 @@ function die(){
   $('final').textContent = score;
   $('overMsg').textContent = rec && score>0 ? 'New best!' : 'Best: ' + save.best;
   $('overLvl').textContent = lvl; $('overCoins').textContent = runCoins;
+  if(VS.on && !VS.decided) vsDecide('lose','died');
 }
 
 // ---------- meteoriti ----------
@@ -2041,7 +2131,7 @@ function updateMeteors(dt, px, py){
     if(Math.hypot(m.x - cx, m.y - cy) < 44*S){ meteorBlast(m, '#ffd28a', true); beep(110, .3, 'sawtooth', .05, -50); continue; }
     const out = 60*S + m.R*2;
     if(m.moved > .5 && (m.x < -out || m.x > W + out || m.y < -out || m.y > H + out)){ m.dead = true; continue; }
-    if(state==='play' && Math.hypot(m.x - px, m.y - py) < m.R*.85 + 10*S && invuln <= 0 && !ADM.noclip){
+    if(state==='play' && Math.hypot(m.x - px, m.y - py) < m.R*.85 + 10*S && invuln <= 0 && !(ADM.noclip && !VS.on)){
       if(shieldT > 0){ shieldT = 0; invuln = .8; meteorBlast(m, '#5effa8', true); shake = 6*S; mProgress('shield', 1); say(m.x, m.y, 'BLOCKED!', '#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
       meteorBlast(m, '#ffb46a', true); die(); return;
     }
@@ -2114,8 +2204,9 @@ function update(dt){
   for(const t of texts){ t.life -= dt; t.y -= 34*S*dt; }
   texts = texts.filter(t => t.life > 0); flash = Math.max(0, flash - dt);
 
-  if(state==='dying'){ deadT += dt; if(deadT > .9){ state='over'; show('over'); } return; }
+  if(state==='dying'){ deadT += dt; if(deadT > .9){ state='over'; if(VS.on) vsShowResult(); else show('over'); } return; }
   if(state!=='play') return;
+  if(VS.on && vsTick(dt)) return;
   if(nova){ updateNova(dt); P.a += P.dir * L.pSpeed * .5 * dt; P.spin += dt; P.r += (radii[P.ring] - P.r) * Math.min(1, dt*10); return; }
 
   P.a += P.dir * L.pSpeed * dt; P.spin += dt;
@@ -2197,7 +2288,7 @@ function update(dt){
     if(s.age < 1 || s.life - s.age < .4) continue;
     const [kx,ky] = pos(s.a, s.r);
     const beam = s.phase==='fire' && Math.abs(angDiff(P.a, s.a)) * P.r < 9*S;
-    if(invuln<=0 && !ADM.noclip && (beam || Math.hypot(kx-px, ky-py) < SATT[s.type].hit*S)){
+    if(invuln<=0 && !(ADM.noclip && !VS.on) && (beam || Math.hypot(kx-px, ky-py) < SATT[s.type].hit*S)){
       if(beam && shieldT>0){ shieldT = 0; invuln = 1; burst(px,py,'#5effa8',24,200); mProgress('shield', 1); say(px,py,'BLOCKED!','#5effa8'); beep(300,.2,'triangle',.08,-150); continue; }
       if(shieldT>0){ shieldT = 0; invuln = .8; s.age = 99; s.killed = true; burst(kx,ky,'#5effa8',24,200); shake = 6*S; mProgress('shield', 1); say(kx,ky,'BLOCKED!','#5effa8'); wave(px,py,60*S,'#5effa8',.6,5); beep(300,.2,'triangle',.08,-150); continue; }
       die(); break;
@@ -2796,7 +2887,7 @@ function drawLand(){
   ctx.restore();
 }
 function syncLandUI(){
-  const on = state==='play', ui = !!LS && (LS.ph==='descent' || LS.ph==='landed' || LS.ph==='liftoff'), tk = !!LS && LS.ph==='landed';
+  const on = state==='play' && !VS.on, ui = !!LS && (LS.ph==='descent' || LS.ph==='landed' || LS.ph==='liftoff'), tk = !!LS && LS.ph==='landed';
   const key = `${on}${ui}${tk}`;
   if(key === syncLandUI.k) return; syncLandUI.k = key;
   $('landBtn').classList.toggle('gone', !on);
@@ -2927,7 +3018,7 @@ function drawSkin(c, id, x, y, R, t, ang, dpr = 1, dir = 1){
 
 function admRender(){
   $('admCoins').value = save.coins;
-  $('admNoclip').checked = !!ADM.noclip;
+  $('admNoclip').checked = !!(ADM.noclip && !VS.on);
   $('admLvl').value = ADM.startLvl;
   const g = $('admSkins'); g.innerHTML = '';
   SKINS.forEach(sk => {
